@@ -1,0 +1,144 @@
+/* Floating UI: context menu, dialog, toasts. */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+.dim {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 18vh;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* ── Menu ── */
+.menu {
+  position: fixed;
+  min-width: 200px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.menuItem {
+  width: 100%;
+  display: block;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: left;
+  color: var(--text-2);
+}
+.menuItem:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.menuItem:disabled {
+  opacity: 0.4;
+}
+.danger {
+  color: var(--del);
+}
+.sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
+
+/* ── Dialog ── */
+.dialog {
+  width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.msg {
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.5;
+  user-select: text;
+}
+.input {
+  height: 32px;
+  padding: 0 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--font-code);
+  font-size: var(--code-fs);
+  user-select: text;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dangerBtn {
+  background: var(--del);
+}
+
+/* ── Toasts ── */
+.toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 40px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 420px;
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.toastErr {
+  border-color: var(--del);
+}
+.toastMsg {
+  flex: 1;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+.toastErr .toastMsg {
+  color: var(--del);
+}
+.toastX {
+  flex: none;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}

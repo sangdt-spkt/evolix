@@ -1,0 +1,36 @@
+/* The visible line is 1px (the pane border); the hit area is wider. */
+.x,
+.y {
+  position: relative;
+  flex: none;
+  z-index: 5;
+  background: var(--border);
+}
+
+.x {
+  width: 1px;
+  cursor: col-resize;
+}
+.x::after {
+  content: '';
+  position: absolute;
+  inset: 0 -3px;
+}
+
+.y {
+  height: 1px;
+  cursor: row-resize;
+}
+.y::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+}
+
+.x:hover,
+.y:hover,
+.x:focus-visible,
+.y:focus-visible {
+  background: var(--accent);
+  outline: none;
+}

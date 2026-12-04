@@ -1,0 +1,31 @@
+import { Show } from 'solid-js';
+import { ChangesPanel } from '../changes/ChangesPanel';
+import { ui } from '../../stores/ui';
+import { BottomPanel } from './BottomPanel';
+import { MainArea } from './MainArea';
+import { Rail } from './Rail';
+import { Sidebar } from './Sidebar';
+import css from './shell.module.css';
+
+/**
+ * ┌Rail┬Sidebar?┬Changes┬Main──────┐
+ * ├────┴────────┴───────┴──────────┤
+ * │ Terminal?                      │
+ */
+export function Workspace() {
+  return (
+    <div class={css.col}>
+      <div class={css.row}>
+        <Rail />
+        <Show when={ui.sidebar}>
+          <Sidebar />
+        </Show>
+        <ChangesPanel />
+        <MainArea />
+      </div>
+      <Show when={ui.term}>
+        <BottomPanel />
+      </Show>
+    </div>
+  );
+}

@@ -1,0 +1,47 @@
+.head {
+  height: var(--bar-h);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.path {
+  font-family: var(--font-code);
+  font-size: var(--code-fs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: text;
+}
+.dir {
+  color: var(--muted);
+}
+
+.badge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.warn {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: rgba(240, 169, 75, 0.14);
+  color: var(--conflict);
+  font-size: var(--fs-xs);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

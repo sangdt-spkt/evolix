@@ -1,0 +1,88 @@
+.wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.filter {
+  flex: none;
+  height: 28px;
+  margin: 0 8px 6px;
+  padding: 0 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
+  user-select: text;
+}
+.filter:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 6px;
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12.5px;
+  text-align: left;
+}
+.row:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.sel,
+.sel:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.caret {
+  flex: none;
+  width: 12px;
+  display: inline-flex;
+  color: var(--muted);
+  transition: transform 0.12s;
+}
+.down {
+  transform: rotate(90deg);
+}
+
+.dirIcon {
+  display: inline-flex;
+  color: var(--muted);
+}
+.fileIcon {
+  display: inline-flex;
+  color: var(--syn-type);
+}
+
+.name {
+  white-space: nowrap;
+}
+.dir {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}

@@ -1,0 +1,95 @@
+/* Design tokens — the only place colors and sizes are defined.
+   See docs/design.md. Components use var(--*) only. */
+
+:root,
+[data-theme='dark'] {
+  --bg: #0e1014;
+  --surface: #15181e;
+  --surface-2: #1b1f27;
+  --surface-sunk: #12151a;
+  --term-bg: #0a0c10;
+  --border: #262b35;
+  --text: #e7e9ee;
+  --text-2: #c9ced8;
+  --muted: #9aa3b5;
+  --faint: #5c6577;
+  --accent: #5b9cff;
+  --accent-fg: #0b1220;
+  --accent-soft: rgba(91, 156, 255, 0.16);
+  --accent-ring: rgba(91, 156, 255, 0.45);
+  --add: #3fb97a;
+  --add-bg: rgba(63, 185, 122, 0.13);
+  --del: #f2706a;
+  --del-bg: rgba(242, 112, 106, 0.13);
+  --ours: #5b9cff;
+  --theirs: #f0a94b;
+  --conflict: #f0a94b;
+  --hunk-bg: #151a24;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  /* syntax */
+  --syn-kw: #c792ea;
+  --syn-str: #a5d6a7;
+  --syn-num: #f2b36b;
+  --syn-type: #7fc8f8;
+  --syn-fn: #82aaff;
+  --syn-com: #7a8396;
+  --syn-prop: #e7e9ee;
+  --syn-op: #89ddff;
+  --syn-tag: #f07178;
+  --syn-meta: #ffcb6b;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg: #ffffff;
+  --surface: #f6f7f9;
+  --surface-2: #eceef2;
+  --surface-sunk: #f1f2f5;
+  --term-bg: #fbfbfc;
+  --border: #dde0e6;
+  --text: #1a1d23;
+  --text-2: #353a44;
+  --muted: #5d6576;
+  --faint: #8c93a1;
+  --accent: #2f6fdf;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(47, 111, 223, 0.12);
+  --accent-ring: rgba(47, 111, 223, 0.45);
+  --add: #1a7f4b;
+  --add-bg: rgba(26, 127, 75, 0.1);
+  --del: #c4382f;
+  --del-bg: rgba(196, 56, 47, 0.1);
+  --ours: #2f6fdf;
+  --theirs: #b26a00;
+  --conflict: #b26a00;
+  --hunk-bg: #eef2fa;
+  --shadow: 0 8px 24px rgba(20, 24, 33, 0.14);
+  /* syntax */
+  --syn-kw: #8a3fbf;
+  --syn-str: #2b7a3b;
+  --syn-num: #b05a00;
+  --syn-type: #0b6fa4;
+  --syn-fn: #2f55c2;
+  --syn-com: #6b7280;
+  --syn-prop: #1a1d23;
+  --syn-op: #0b7285;
+  --syn-tag: #c4382f;
+  --syn-meta: #8a6100;
+  color-scheme: light;
+}
+
+:root {
+  --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-code: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --fs: 13px;
+  --fs-sm: 12px;
+  --fs-xs: 11px;
+  --code-fs: 12.5px;
+  --code-lh: 20px;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --bar-h: 40px;
+  --status-h: 24px;
+  --rail-w: 44px;
+  --row-h: 28px;
+}

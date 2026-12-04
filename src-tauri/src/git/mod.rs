@@ -1,0 +1,9 @@
+//! Git access. Porcelain operations go through the `git` CLI (`cli`).
+//! Worktree browsing reads the disk directly (`tree`).
+
+pub mod branch;
+pub mod cli;
+pub mod repo;
+pub mod tree;
+
+pub use cli::Git;
