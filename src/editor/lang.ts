@@ -22,3 +22,14 @@ function match(path: string) {
   const name = path.slice(path.lastIndexOf('/') + 1);
   return LanguageDescription.matchFilename(languages, name);
 }
+
+/** The bare Lezer parser for a path (for highlighting outside an editor). */
+export async function loadParser(path: string) {
+  const desc = match(path);
+  if (!desc) return null;
+  try {
+    return (await desc.load()).language.parser;
+  } catch {
+    return null;
+  }
+}

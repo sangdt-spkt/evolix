@@ -9,9 +9,9 @@ Docs (read before working on a phase):
 
 ## Stack
 - Shell: **Tauri 2** · Backend: **Rust** · Frontend: **SolidJS + TypeScript + Vite**
-- Editor/diff view: **CodeMirror 6** (+ `@codemirror/merge`) · Terminal: **xterm.js** + `portable-pty`
-- Git: `git` CLI for porcelain ops (status, merge, rebase, commit, push…), **gix** for reading objects/blobs (added in Phase 3); worktree listing via the `ignore` crate
-- Diff: **imara-diff** (histogram) computed in Rust · Watcher: `notify` (debounced)
+- File view: **CodeMirror 6** (read-only, lazy). Diff view: **custom virtualized rows** (`src/features/diff`) fed by the Rust engine, highlighted with Lezer `classHighlighter` — not `@codemirror/merge` (it re-diffs in JS). Terminal: **xterm.js** + `portable-pty`
+- Git: `git` CLI for everything (porcelain ops, `cat-file` for blobs); worktree listing via the `ignore` crate. gix was considered and dropped: not needed so far, heavy compile.
+- Diff: **imara-diff 0.1** (histogram) computed in Rust · Watcher: `notify` 8 (debounced)
 - Lists: `@tanstack/solid-virtual`
 
 Version pins: **solid-js 1.9.x** (Solid 2 is out but its ecosystem — tanstack virtual, CodeMirror wrappers — still targets 1.x). Tauri crates `2.x` (3.0 is alpha).
@@ -43,6 +43,9 @@ Frontend-only commands (`npm run check`, `npm run build`, `npx vite`) also work 
 - Rust ↔ TS types: keep `src-tauri/src/model/*.rs` and `src/ipc/types.ts` in sync (serde `camelCase`).
 - Styling: CSS modules next to the component (`Foo.module.css`, or one `<feature>.module.css` per feature) using CSS variables from `src/styles/tokens.css` only — no hard-coded colors in components.
 - Solid gotchas: JSX is real DOM — never store JSX in module-level constants (use factories, see `ui/Icon.tsx`); never destructure props.
+  - React to "repo changed" with `repoStore.id` (a memo), never `() => repoStore.repo()?.id` — `repo()` changes on every HEAD refresh and `on(...)` fires even when the id is equal.
+  - Virtual-list rows: render with `<Show when={rows()[i]} keyed>` (or pass the accessor down); a non-keyed callback that does `const row = r()` keeps stale data.
+  - Child rows get their data as props, not by indexing a global store (the store may already hold the next file while old rows unmount).
 - Overlays: use `openMenu`, `prompt`/`confirm`, `notify`/`notifyError`/`attempt` — never ad-hoc popups or `alert()`.
 - Heavy views (CodeMirror) are `lazy()`-loaded so startup stays small.
 - Global stores live in `src/stores/` and are created with `createRoot`; persisted UI state goes through `stores/persist.ts`.

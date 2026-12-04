@@ -28,7 +28,7 @@ function createStatusStore() {
   const [picked, setPicked] = createSignal<Set<string>>(new Set());
   const [busy, setBusy] = createSignal(false);
 
-  const repoId = () => repoStore.repo()?.id;
+  const repoId = repoStore.id;
 
   const lists = createMemo<Record<Area, Change[]>>(() => {
     const s = status();

@@ -2,6 +2,7 @@
 //! and map errors. No git or business logic lives here.
 
 mod branch;
+mod diff;
 mod repo;
 mod status;
 mod tree;
@@ -27,6 +28,8 @@ pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static
         status::stage,
         status::unstage,
         status::discard,
+        diff::diff_file,
+        diff::diff_hunk,
     ]
 }
 

@@ -1,0 +1,249 @@
+/* ── Header ── */
+.head {
+  height: var(--bar-h);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-code);
+  font-size: var(--code-fs);
+  user-select: text;
+}
+.dir {
+  color: var(--muted);
+}
+.badge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.plus {
+  color: var(--add);
+  font-size: var(--fs-sm);
+}
+.minus {
+  color: var(--del);
+  font-size: var(--fs-sm);
+}
+
+.seg {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.seg button {
+  height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.seg button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.toggle,
+.nav {
+  flex: none;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.toggle[aria-pressed='true'] {
+  border-color: var(--accent-ring);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.nav {
+  width: 28px;
+  padding: 0;
+}
+.toggle:hover,
+.nav:hover {
+  color: var(--text);
+}
+
+.note {
+  flex: none;
+  padding: 4px 12px;
+  background: rgba(240, 169, 75, 0.1);
+  color: var(--conflict);
+  font-size: var(--fs-sm);
+}
+
+/* ── Body ── */
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg);
+  font-family: var(--font-code);
+  font-size: var(--code-fs);
+  line-height: var(--code-lh);
+  user-select: text;
+}
+.canvas {
+  position: relative;
+  min-width: 100%;
+  width: max-content; /* unified: long lines scroll sideways */
+}
+
+/* Unified rows */
+.row {
+  position: absolute;
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  height: var(--code-lh);
+  display: flex;
+  white-space: pre;
+}
+
+.no {
+  flex: none;
+  width: 48px;
+  padding-right: 8px;
+  text-align: right;
+  color: var(--faint);
+  user-select: none;
+}
+.sign {
+  flex: none;
+  width: 20px;
+  text-align: center;
+  user-select: none;
+}
+.code {
+  flex: 1;
+  padding-right: 24px;
+}
+
+.ctx {
+  color: var(--text);
+}
+.add {
+  background: var(--add-bg);
+}
+.add .sign {
+  color: var(--add);
+}
+.del {
+  background: var(--del-bg);
+}
+.del .sign {
+  color: var(--del);
+}
+.wordAdd {
+  background: rgba(63, 185, 122, 0.32);
+  border-radius: 2px;
+}
+.wordDel {
+  background: rgba(242, 112, 106, 0.32);
+  border-radius: 2px;
+}
+.noEol {
+  margin-left: 6px;
+  color: var(--del);
+  user-select: none;
+}
+
+/* Hunk header */
+.hunk {
+  width: 100%;
+  height: var(--code-lh);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  background: var(--hunk-bg);
+  color: var(--muted);
+  user-select: none;
+}
+.hunkText {
+  flex: none;
+}
+.hunkActs {
+  position: sticky;
+  right: 0;
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+  padding-right: 8px;
+  background: var(--hunk-bg);
+}
+.hunkBtn {
+  height: 18px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+.hunkBtn:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.hunkBtn:disabled {
+  color: var(--faint);
+}
+
+/* Split rows: one grid row per pair, both halves wrap and share the height. */
+.splitRow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.splitRow > .hunk {
+  grid-column: 1 / -1;
+}
+.half {
+  min-width: 0;
+  display: flex;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.half:first-child {
+  border-right: 1px solid var(--border);
+}
+.half .no {
+  width: 44px;
+}
+.filler {
+  background: repeating-linear-gradient(135deg, var(--surface-sunk) 0 6px, var(--bg) 6px 12px);
+}

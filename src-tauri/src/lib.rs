@@ -1,4 +1,5 @@
 mod cmd;
+mod diff;
 mod error;
 mod git;
 mod model;

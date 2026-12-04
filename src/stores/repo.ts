@@ -1,4 +1,4 @@
-import { createRoot, createSignal } from 'solid-js';
+import { createMemo, createRoot, createSignal } from 'solid-js';
 import { toError } from '../ipc/core';
 import { pickDir, recentForget, recentList, repoClose, repoHead, repoOpen } from '../ipc/repo';
 import type { RecentRepo, RepoInfo } from '../ipc/types';
@@ -9,6 +9,11 @@ function createRepoStore() {
   const [recent, setRecent] = createSignal<RecentRepo[]>([]);
   const [busy, setBusy] = createSignal(false);
   const [err, setErr] = createSignal<string | null>(null);
+  /**
+   * Id of the open repo. A memo, so it only notifies when the id really
+   * changes — `repo()` itself changes on every HEAD refresh.
+   */
+  const id = createMemo(() => repo()?.id);
 
   async function run<T>(job: () => Promise<T>): Promise<T | undefined> {
     setErr(null);
@@ -57,10 +62,13 @@ function createRepoStore() {
     const cur = repo();
     if (!cur) return;
     const head = await run(() => repoHead(cur.id));
-    if (head && repo()?.id === cur.id) setRepo({ ...cur, head });
+    if (!head || repo()?.id !== cur.id) return;
+    const h = cur.head;
+    // Only notify when HEAD actually moved.
+    if (h.branch !== head.branch || h.oid !== head.oid || h.detached !== head.detached) setRepo({ ...cur, head });
   }
 
-  return { repo, recent, busy, err, setErr, open, pick, close, loadRecent, forget, refreshHead };
+  return { repo, id, recent, busy, err, setErr, open, pick, close, loadRecent, forget, refreshHead };
 }
 
 export const repoStore = createRoot(createRepoStore);

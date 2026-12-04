@@ -33,7 +33,11 @@ Known limits: watcher ignores nested .gitignore files and still registers inotif
 - Auto refresh via file watcher (debounced, ignores `.git/objects`).
 - Toggle list ⇄ tree view of changes.
 
-## Phase 3 — Diff ☐
+## Phase 3 — Diff ◐
+Code done: Rust diff engine (imara-diff 0.1 histogram on byte lines, terminators kept), hunks with configurable context (3 / whole file), ignore-whitespace, word-level ranges (UTF-16 offsets), missing-final-newline marker, sides per area (HEAD↔index, index↔worktree, ∅↔untracked, ours↔worktree for conflicts), binary / too-large (32 MB) / big-file (no highlight) states, hunk stage / unstage / discard via a generated one-hunk patch + `git apply --recount` (context taken from the side being patched). Frontend: custom virtualized diff view — Unified (no wrap, horizontal scroll) and Split (aligned pairs, filler rows, wrapping with measured rows), syntax highlight of hunk text only (Lezer `classHighlighter`), word marks, hunk header actions, prev/next hunk (Alt+↑/↓), Stage/Unstage file, auto-reload on status change, lazy chunk (13 KB).
+Verified: clippy clean, 26 Rust tests pass (incl. stage → unstage → discard hunk round-trip on a real repo). Pending: manual check in the app → **review checkpoint**.
+Known limits: diff compares raw bytes, so a file whose only difference is CRLF↔LF via `core.autocrlf` shows as fully changed; hunk actions are disabled for staged renames.
+
 - Rust diff engine (imara-diff, histogram), hunks + word-level ranges.
 - **Unified** mode (1 panel): old lines red above, new lines green below.
 - **Split** mode (2 panels): left = before, right = after, synced scroll, aligned gaps.

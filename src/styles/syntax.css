@@ -1,0 +1,51 @@
+/* Token classes from @lezer/highlight's classHighlighter (used by the diff view). */
+.tok-keyword,
+.tok-modifier,
+.tok-operatorKeyword,
+.tok-controlKeyword {
+  color: var(--syn-kw);
+}
+.tok-string,
+.tok-string2,
+.tok-regexp,
+.tok-character {
+  color: var(--syn-str);
+}
+.tok-number,
+.tok-literal,
+.tok-bool,
+.tok-null,
+.tok-atom {
+  color: var(--syn-num);
+}
+.tok-typeName,
+.tok-className,
+.tok-namespace {
+  color: var(--syn-type);
+}
+.tok-macroName,
+.tok-labelName {
+  color: var(--syn-fn);
+}
+.tok-comment {
+  color: var(--syn-com);
+  font-style: italic;
+}
+.tok-propertyName,
+.tok-attributeName {
+  color: var(--syn-prop);
+}
+.tok-operator,
+.tok-punctuation {
+  color: var(--syn-op);
+}
+.tok-tagName,
+.tok-heading {
+  color: var(--syn-tag);
+}
+.tok-meta {
+  color: var(--syn-meta);
+}
+.tok-invalid {
+  color: var(--del);
+}

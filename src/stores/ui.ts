@@ -21,6 +21,9 @@ export const [ui, setUi] = createRoot(() =>
     branchesH: 240, // height of the Branches section in the sidebar
     changesW: 300,
     changesMode: 'list' as 'list' | 'tree',
+    diffMode: 'unified' as 'unified' | 'split',
+    diffWs: false, // ignore whitespace
+    diffFull: false, // whole file instead of 3 context lines
     term: false,
     termH: 200,
     view: 'changes' as View,

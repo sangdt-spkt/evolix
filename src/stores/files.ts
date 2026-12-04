@@ -28,7 +28,7 @@ function createFileStore() {
   const [blob, setBlob] = createSignal<FileBlob | null>(null);
   const [reading, setReading] = createSignal(false);
 
-  const repoId = () => repoStore.repo()?.id;
+  const repoId = repoStore.id;
 
   async function loadDir(dir: string) {
     const id = repoId();

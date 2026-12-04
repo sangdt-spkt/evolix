@@ -9,7 +9,7 @@ function createBranchStore() {
   const [list, setList] = createSignal<Branch[]>([]);
   const [busy, setBusy] = createSignal(false);
 
-  const repoId = () => repoStore.repo()?.id;
+  const repoId = repoStore.id;
   const local = createMemo(() => list().filter((b) => b.kind === 'local'));
   const tags = createMemo(() => list().filter((b) => b.kind === 'tag'));
   /** Remote branches grouped by remote name: `{ origin: [...] }`. */
@@ -33,7 +33,11 @@ function createBranchStore() {
   }
 
   // Reload on repo switch and whenever HEAD moves (checkout from the terminal, etc.).
-  createEffect(on(() => [repoId(), repoStore.repo()?.head.branch, repoStore.repo()?.head.oid], load));
+  const headKey = createMemo(() => {
+    const h = repoStore.repo()?.head;
+    return `${repoId()}|${h?.branch}|${h?.oid}`;
+  });
+  createEffect(on(headKey, load));
 
   /** Run a mutation, then refresh HEAD (which triggers a reload). */
   async function mutate(job: (id: number) => Promise<unknown>, done?: string) {

@@ -83,3 +83,45 @@ export interface RepoChanged {
   repoId: number;
   kinds: ChangeKind[];
 }
+
+export type LineKind = 'ctx' | 'add' | 'del';
+
+export interface DiffLine {
+  kind: LineKind;
+  old: number | null;
+  new: number | null;
+  text: string;
+  /** Changed word ranges [from, to) in string indices. */
+  words: [number, number][];
+  noEol: boolean;
+}
+
+export interface Hunk {
+  oldStart: number;
+  oldLen: number;
+  newStart: number;
+  newLen: number;
+  lines: DiffLine[];
+}
+
+export interface FileDiff {
+  path: string;
+  oldPath: string | null;
+  binary: boolean;
+  tooLarge: boolean;
+  big: boolean;
+  added: number;
+  removed: number;
+  oldTotal: number;
+  newTotal: number;
+  hunks: Hunk[];
+  ms: number;
+}
+
+export interface DiffOpts {
+  /** Context lines; FULL_CTX = whole file. */
+  ctx: number;
+  ignoreWs: boolean;
+}
+
+export type HunkAction = 'stage' | 'unstage' | 'discard';

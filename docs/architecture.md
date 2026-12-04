@@ -8,7 +8,7 @@
 └────────────────────────────── Tauri IPC ─────────────────────────────────────┘
 ┌──────────────────────────────── Rust core ──────────────────────────────────┐
 │ cmd/*  (thin Tauri commands)                                                 │
-│   → git/*   (CLI runner; gix from P3)   diff/*  (imara-diff)                 │
+│   → git/*   (CLI runner)   diff/*  (imara-diff)                              │
 │   → watch/* (notify)   pty/* (portable-pty)   cache/* (LRU by oid)           │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -30,7 +30,7 @@ src-tauri/src/
     repo.rs          open/discover repo, gix handle
     branch.rs        list/checkout/create/delete
     tree.rs          list one worktree directory (`ignore` crate, honors .gitignore), read file, path safety
-    blob.rs          (P3) read blob by oid / path@rev via gix
+    blob.rs          read a side: HEAD:path / :N:path (`git cat-file`) or worktree file
     status.rs        porcelain v2 parser → Status { staged, unstaged, untracked, conflicts, branch, ahead/behind }
     stage.rs         stage/unstage/discard via `--pathspec-from-file` on stdin (hunks: P3)
     log.rs           (P4) log pages + graph lanes
@@ -38,8 +38,9 @@ src-tauri/src/
     state.rs         (P5) merge/rebase/cherry-pick detection
     conflict.rs      (P5) read stages :1:/:2:/:3:, write result
   diff/
-    engine.rs        imara-diff → Hunk list, word ranges
-    align.rs         split-view row alignment
+    mod.rs           sides per area, file_diff, apply_hunk
+    engine.rs        imara-diff → raw hunks (token ranges) → rendered hunks + word ranges
+    patch.rs         one-hunk patch for `git apply`
   watch.rs           notify watcher per repo, 150 ms debounce, .gitignore-aware, emits `repo://changed { repoId, kinds }`
   pty/mod.rs         (P6) spawn/resize/write/read
   cache/mod.rs       LRU (blob, diff) keyed by oid pair
@@ -57,7 +58,7 @@ src/
     branches/        BranchList
     tree/            FileTree (lazy), FileView
     changes/         ChangesPanel, FileRow, groups
-    diff/            DiffView, UnifiedView, SplitView, HunkBar
+    diff/            DiffView (header), UnifiedView, SplitView, HunkHeader, Code, rows.ts, highlight.ts, nav.ts
     merge/           (P5) MergeBanner, Resolver3
     log/             (P4) LogView, Graph
     commit/          (P4) CommitBox
@@ -83,8 +84,8 @@ src/
 | `status_load` | `repoId` | `Status` (whole; streaming deferred until benchmarks show a need) |
 | `stage` / `unstage` | `repoId, paths[]` | `()` |
 | `discard` | `repoId, area, paths[]` | `()` — `untracked` deletes files (`git clean`), else `git restore --worktree` |
-| `diff_file` | `repoId, path, side: staged\|worktree, opts` | `FileDiff { hunks, oldLines?, newLines?, big, binary }` |
-| `hunk_stage` | `repoId, path, hunkId` | `()` |
+| `diff_file` | `repoId, area, path, orig?, opts { ctx, ignoreWs }` | `FileDiff { hunks[{ oldStart, oldLen, newStart, newLen, lines[{ kind, old, new, text, words, noEol }] }], added, removed, binary, tooLarge, big, ms }` |
+| `diff_hunk` | `repoId, area, path, orig?, opts, hunk, action: stage\|unstage\|discard` | `()` — recomputes the diff, builds a one-hunk patch, `git apply --recount [--cached] [-R]` |
 
 Events: `repo://changed { repoId, kinds: (worktree|index|head|refs|op)[] }` from the watcher, routed by `src/stores/sync.ts`: status on worktree/index/head/op, HEAD + branches on head/refs, file tree on worktree (sidebar open).
 
