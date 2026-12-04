@@ -23,7 +23,11 @@ Verified: clippy clean, 12 Rust tests pass (2026-12-04). Pending: manual check i
 - File tree: lazy loading per directory, ignore `.git`, file icons, filter box.
 - File viewer: CodeMirror read-only, syntax highlight by extension, large-file fallback.
 
-## Phase 2 — Working changes ☐
+## Phase 2 — Working changes ◐
+Code done: `git status --porcelain=v2 --branch -z` parser (renames, conflicts, paths with spaces), groups Conflicts / Staged / Unstaged / Untracked in one virtualized list, list ⇄ tree mode (compressed dirs), stage / unstage / discard per file, multi-select (Ctrl/Shift), per group, context menu, keyboard (↑↓, Space stage toggle, Delete discard, Enter open), literal pathspecs via stdin (no glob surprises, no arg-length limit), unstage on unborn branch, file watcher (notify, 150 ms debounce, .gitignore-aware, classifies worktree / index / head / refs / op) driving status, branch and tree refresh, refresh on focus, status counts + timing in the status bar.
+Verified: clippy clean, 17 Rust tests pass. Pending: manual check in the app.
+Known limits: watcher ignores nested .gitignore files and still registers inotify watches inside ignored dirs (e.g. node_modules) — revisit in Phase 7 benchmarks; status is returned whole, not streamed.
+
 - Changes panel: groups **Staged / Unstaged / Untracked**, virtual list, counts.
 - Actions: stage / unstage / discard per file, per group, multi-select.
 - Auto refresh via file watcher (debounced, ignores `.git/objects`).

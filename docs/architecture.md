@@ -31,8 +31,8 @@ src-tauri/src/
     branch.rs        list/checkout/create/delete
     tree.rs          list one worktree directory (`ignore` crate, honors .gitignore), read file, path safety
     blob.rs          (P3) read blob by oid / path@rev via gix
-    status.rs        porcelain v2 parser → Vec<FileStat>
-    stage.rs         stage/unstage/discard (files, hunks via `git apply --cached`)
+    status.rs        porcelain v2 parser → Status { staged, unstaged, untracked, conflicts, branch, ahead/behind }
+    stage.rs         stage/unstage/discard via `--pathspec-from-file` on stdin (hunks: P3)
     log.rs           (P4) log pages + graph lanes
     remote.rs        (P4) fetch/pull/push with progress
     state.rs         (P5) merge/rebase/cherry-pick detection
@@ -40,7 +40,7 @@ src-tauri/src/
   diff/
     engine.rs        imara-diff → Hunk list, word ranges
     align.rs         split-view row alignment
-  watch/mod.rs       notify watcher, debounce, emits `repo://changed`
+  watch.rs           notify watcher per repo, 150 ms debounce, .gitignore-aware, emits `repo://changed { repoId, kinds }`
   pty/mod.rs         (P6) spawn/resize/write/read
   cache/mod.rs       LRU (blob, diff) keyed by oid pair
   cmd/
@@ -80,12 +80,13 @@ src/
 | `tree_list` | `repoId, dir` | `TreeEntry[]` (one level) |
 | `file_read` | `repoId, path` | `FileBlob { path, size, binary, big, text? }` (rev reads: P3) |
 | `branch_create` / `branch_rename` / `branch_delete` | `repoId, name, start?, switch` / `old, new` / `name, force` | `()` |
-| `status_load` | `repoId, channel` | streams `FileStat[]` chunks, then `done` |
-| `stage` / `unstage` / `discard` | `repoId, paths[]` | `()` |
+| `status_load` | `repoId` | `Status` (whole; streaming deferred until benchmarks show a need) |
+| `stage` / `unstage` | `repoId, paths[]` | `()` |
+| `discard` | `repoId, area, paths[]` | `()` — `untracked` deletes files (`git clean`), else `git restore --worktree` |
 | `diff_file` | `repoId, path, side: staged\|worktree, opts` | `FileDiff { hunks, oldLines?, newLines?, big, binary }` |
 | `hunk_stage` | `repoId, path, hunkId` | `()` |
 
-Events: `repo://changed { repoId, kinds }` from watcher → stores refresh status (debounced 150 ms).
+Events: `repo://changed { repoId, kinds: (worktree|index|head|refs|op)[] }` from the watcher, routed by `src/stores/sync.ts`: status on worktree/index/head/op, HEAD + branches on head/refs, file tree on worktree (sidebar open).
 
 ## Performance rules
 1. **Status**: `git status --porcelain=v2 -z --untracked-files=all` (honors fsmonitor/untracked cache). Parsed in Rust, streamed in chunks of 500.

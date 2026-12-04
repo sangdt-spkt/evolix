@@ -4,6 +4,8 @@
 pub mod branch;
 pub mod cli;
 pub mod repo;
+pub mod stage;
+pub mod status;
 pub mod tree;
 
 pub use cli::Git;

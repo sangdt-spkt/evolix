@@ -8,6 +8,7 @@ use crate::git::repo::{discover, head};
 use crate::model::{Head, RecentRepo, RepoInfo};
 use crate::recent;
 use crate::state::AppState;
+use crate::watch;
 
 fn config_dir(app: &AppHandle) -> Result<PathBuf> {
     app.path()
@@ -23,6 +24,13 @@ pub async fn repo_open(
 ) -> Result<RepoInfo> {
     let root = blocking(move || discover(&PathBuf::from(path))).await?;
     let repo = state.open(root);
+    if !state.is_watched(repo.id) {
+        // Without a watcher the UI still works; it just won't auto-refresh.
+        match watch::start(app.clone(), repo.id, repo.root.clone()) {
+            Ok(w) => state.set_watch(repo.id, w),
+            Err(e) => tracing::warn!("{e}"),
+        }
+    }
 
     let git = repo.git.clone();
     let head = blocking(move || head(&git)).await?;

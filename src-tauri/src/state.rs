@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::error::{AppError, Result};
 use crate::git::Git;
+use crate::watch::RepoWatch;
 
 /// An open repository.
 #[derive(Debug)]
@@ -32,6 +33,7 @@ pub struct AppState {
 struct Repos {
     next: u32,
     by_id: HashMap<u32, Arc<Repo>>,
+    watches: HashMap<u32, RepoWatch>,
 }
 
 impl AppState {
@@ -57,6 +59,20 @@ impl AppState {
     }
 
     pub fn close(&self, id: u32) {
-        self.inner.lock().expect("state lock").by_id.remove(&id);
+        let mut repos = self.inner.lock().expect("state lock");
+        repos.by_id.remove(&id);
+        repos.watches.remove(&id); // drop = stop watching
+    }
+
+    pub fn is_watched(&self, id: u32) -> bool {
+        self.inner
+            .lock()
+            .expect("state lock")
+            .watches
+            .contains_key(&id)
+    }
+
+    pub fn set_watch(&self, id: u32, w: RepoWatch) {
+        self.inner.lock().expect("state lock").watches.insert(id, w);
     }
 }

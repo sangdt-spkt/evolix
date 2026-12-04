@@ -6,6 +6,7 @@ import { Welcome } from './features/shell/Welcome';
 import { Workspace } from './features/shell/Workspace';
 import { inTauri } from './ipc/core';
 import { repoStore } from './stores/repo';
+import { startSync } from './stores/sync';
 import { ui } from './stores/ui';
 import { DialogHost } from './ui/Dialog';
 import { MenuHost } from './ui/Menu';
@@ -19,21 +20,20 @@ export function App() {
     document.documentElement.dataset.theme = ui.theme;
   });
 
+  let stopSync: (() => void) | undefined;
+  onCleanup(() => stopSync?.());
+
   onMount(async () => {
     if (!inTauri) {
       repoStore.setErr('Running outside Tauri: git commands are unavailable.');
       return;
     }
+    stopSync = await startSync();
     await repoStore.loadRecent();
     // Reopen the last repository, like most editors do.
     const last = repoStore.recent()[0];
     if (last) await repoStore.open(last.root);
   });
-
-  // Branch can change from outside (terminal, other tools): refresh on focus.
-  const onFocus = () => void repoStore.refreshHead();
-  window.addEventListener('focus', onFocus);
-  onCleanup(() => window.removeEventListener('focus', onFocus));
 
   return (
     <div class={css.app}>

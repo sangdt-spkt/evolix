@@ -20,6 +20,7 @@ export const [ui, setUi] = createRoot(() =>
     sidebarW: 260,
     branchesH: 240, // height of the Branches section in the sidebar
     changesW: 300,
+    changesMode: 'list' as 'list' | 'tree',
     term: false,
     termH: 200,
     view: 'changes' as View,

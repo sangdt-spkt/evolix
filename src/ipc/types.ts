@@ -53,3 +53,33 @@ export interface FileBlob {
   big: boolean;
   text: string | null;
 }
+
+export type Area = 'staged' | 'unstaged' | 'untracked' | 'conflict';
+
+export interface Change {
+  path: string;
+  orig: string | null;
+  /** M A D R C T U ? */
+  code: string;
+  xy: string | null;
+}
+
+export interface Status {
+  branch: string | null;
+  oid: string | null;
+  upstream: string | null;
+  ahead: number;
+  behind: number;
+  staged: Change[];
+  unstaged: Change[];
+  untracked: Change[];
+  conflicts: Change[];
+  ms: number;
+}
+
+export type ChangeKind = 'worktree' | 'index' | 'head' | 'refs' | 'op';
+
+export interface RepoChanged {
+  repoId: number;
+  kinds: ChangeKind[];
+}

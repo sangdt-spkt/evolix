@@ -1,6 +1,6 @@
-use std::io::ErrorKind;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 use crate::error::{AppError, Result};
 
@@ -25,6 +25,28 @@ impl Git {
         }
     }
 
+    /// Run with `input` on stdin (e.g. `--pathspec-from-file=-`). Avoids
+    /// command-line length limits when acting on many paths.
+    pub fn run_stdin(&self, args: &[&str], input: &[u8]) -> Result<Vec<u8>> {
+        let mut child = command(&self.root, args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(spawn_err)?;
+        // Write on another thread so a full stdout pipe can't deadlock us.
+        let mut stdin = child.stdin.take().expect("piped stdin");
+        let input = input.to_vec();
+        let writer = std::thread::spawn(move || stdin.write_all(&input));
+        let out = child.wait_with_output()?;
+        writer.join().expect("stdin writer")?;
+        if out.status.success() {
+            Ok(out.stdout)
+        } else {
+            Err(fail(args, &out))
+        }
+    }
+
     /// Run and return trimmed stdout as text; exit code 1 means "no value" (e.g. `symbolic-ref -q`
     /// on a detached HEAD) and yields `None` instead of an error.
     pub fn text_opt(&self, args: &[&str]) -> Result<Option<String>> {
@@ -39,8 +61,13 @@ impl Git {
     }
 }
 
-/// Spawn git with a predictable environment.
+/// Run git to completion and collect its output.
 pub fn exec(dir: &Path, args: &[&str]) -> Result<Output> {
+    command(dir, args).output().map_err(spawn_err)
+}
+
+/// A git command with a predictable environment.
+fn command(dir: &Path, args: &[&str]) -> Command {
     let mut cmd = Command::new("git");
     cmd.args(args)
         .current_dir(dir)
@@ -56,10 +83,14 @@ pub fn exec(dir: &Path, args: &[&str]) -> Result<Output> {
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
 
-    cmd.output().map_err(|e| match e.kind() {
+    cmd
+}
+
+fn spawn_err(e: std::io::Error) -> AppError {
+    match e.kind() {
         ErrorKind::NotFound => AppError::GitMissing,
         _ => AppError::Io(e),
-    })
+    }
 }
 
 fn fail(args: &[&str], out: &Output) -> AppError {
