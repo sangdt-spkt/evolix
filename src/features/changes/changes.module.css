@@ -176,3 +176,26 @@
   background: var(--border);
   color: var(--text);
 }
+
+/* Commit box options */
+.commitOpts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.check input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+.warn {
+  color: var(--conflict);
+  font-size: var(--fs-xs);
+}

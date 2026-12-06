@@ -27,48 +27,50 @@ src-tauri/src/
     repo.rs  stat.rs  diff.rs  branch.rs  tree.rs  log.rs
   git/
     cli.rs           run `git` (env, cwd, timeout, cancel, -z parsing helpers)
-    repo.rs          open/discover repo, gix handle
+    repo.rs          discover repo root, read HEAD
     branch.rs        list/checkout/create/delete
     tree.rs          list one worktree directory (`ignore` crate, honors .gitignore), read file, path safety
-    blob.rs          read a side: HEAD:path / :N:path (`git cat-file`) or worktree file
+    blob.rs          read a side: HEAD:path / rev:path / :N:path (`git cat-file`) or worktree file
     status.rs        porcelain v2 parser → Status { staged, unstaged, untracked, conflicts, branch, ahead/behind }
     stage.rs         stage/unstage/discard via `--pathspec-from-file` on stdin (hunks: P3)
-    log.rs           (P4) log pages + graph lanes
-    remote.rs        (P4) fetch/pull/push with progress
+    log.rs           log pages (`--date-order`, refs from `%D`), commit info + changed files (`diff-tree -z`)
+    graph.rs         lane assignment → per-row segments (top half / bottom half) for the commit graph
+    commit.rs        commit (message on stdin), amend/sign-off, cherry-pick, revert, reset, detached checkout
+    remote.rs        fetch/pull/push: `--progress` parsed from stderr, cancel via `Job` (kills the child)
     state.rs         (P5) merge/rebase/cherry-pick detection
     conflict.rs      (P5) read stages :1:/:2:/:3:, write result
   diff/
-    mod.rs           sides per area, file_diff, apply_hunk
+    mod.rs           Scope (working-tree area | commit vs parent) → sides, file_diff, apply_hunk
     engine.rs        imara-diff → raw hunks (token ranges) → rendered hunks + word ranges
     patch.rs         one-hunk patch for `git apply`
   watch.rs           notify watcher per repo, 150 ms debounce, .gitignore-aware, emits `repo://changed { repoId, kinds }`
   pty/mod.rs         (P6) spawn/resize/write/read
   cache/mod.rs       LRU (blob, diff) keyed by oid pair
   cmd/
-    mod.rs  repo.rs  branch.rs  tree.rs  status.rs  diff.rs  ...
+    mod.rs  repo.rs  branch.rs  tree.rs  status.rs  diff.rs  log.rs  commit.rs  remote.rs
 
   recent.rs          recent repos list (app config dir, atomic write)
 
 src/
   main.tsx  App.tsx
   ipc/               core.ts (typed `call`, AppError) + one wrapper file per domain + types.ts
-  stores/            repo.ts  ui.ts  persist.ts  (P2+: status.ts  diff.ts)
+  stores/            repo ui persist branches files status diff log commit net toast sync
   features/
-    shell/           TitleBar, Sidebar, StatusBar, layout
+    shell/           TitleBar, NetButtons (fetch/pull/push + progress), Rail, Sidebar, StatusBar, layout
     branches/        BranchList
     tree/            FileTree (lazy), FileView
-    changes/         ChangesPanel, FileRow, groups
-    diff/            DiffView (header), UnifiedView, SplitView, HunkHeader, Code, rows.ts, highlight.ts, nav.ts
+    changes/         ChangesPanel, ChangeRow, rows.ts, actions.ts, CommitBox
+    diff/            shared diff UI (used by Changes and History): DiffBody, DiffTools, PathLabel, UnifiedView, SplitView,
+                     HunkHeader, Code, rows.ts, highlight.ts, nav.ts; DiffView = the Changes-side header + body
     merge/           (P5) MergeBanner, Resolver3
-    log/             (P4) LogView, Graph
-    commit/          (P4) CommitBox
+    history/         HistoryView, LogList, Graph (SVG per row), Refs, CommitDetail, actions.ts
     terminal/        (P6) Terminal
-  ui/                Button, IconButton, Resizer, Icon, Menu (context menu host), Dialog (prompt/confirm host), Toasts
+  ui/                format.ts (dates), Button, IconButton, Resizer, Icon, Menu (context menu host), Dialog (prompt/confirm host), Toasts
   editor/            theme.ts (CSS-var colors), lang.ts (lazy language-data), Viewer.tsx (read-only)
   styles/            tokens.css, base.css
 ```
 
-## IPC contract (Phase 0–3)
+## IPC contract (Phase 0–4)
 
 | Command | In | Out |
 |---|---|---|
@@ -86,8 +88,17 @@ src/
 | `discard` | `repoId, area, paths[]` | `()` — `untracked` deletes files (`git clean`), else `git restore --worktree` |
 | `diff_file` | `repoId, area, path, orig?, opts { ctx, ignoreWs }` | `FileDiff { hunks[{ oldStart, oldLen, newStart, newLen, lines[{ kind, old, new, text, words, noEol }] }], added, removed, binary, tooLarge, big, ms }` |
 | `diff_hunk` | `repoId, area, path, orig?, opts, hunk, action: stage\|unstage\|discard` | `()` — recomputes the diff, builds a one-hunk patch, `git apply --recount [--cached] [-R]` |
+| `diff_commit_file` | `repoId, oid, parent?, path, orig?, opts` | `FileDiff` (commit vs first parent; no parent = root) |
+| `log_page` | `repoId, skip, limit, all` | `LogPage { commits[{ oid, short, parents, author, email, date, subject, refs[{ name, kind, current }], graph { col, top, bottom, merge } }], more, ms }` — rows before `skip` are replayed for lanes |
+| `commit_info` | `repoId, oid` | `CommitInfo { oid, parents, author, email, date, committer, commitDate, message, files[{ path, oldPath, code, added?, removed? }] }` |
+| `commit_create` | `repoId, msg, amend, signoff` | short oid |
+| `commit_head_message` | `repoId` | `string?` (prefill amend) |
+| `commit_cherry_pick` / `commit_revert` / `commit_checkout` | `repoId, oid` | `()` — merges use `-m 1` |
+| `commit_reset` | `repoId, oid, mode: soft\|mixed\|hard` | `()` |
+| `net_run` | `repoId, op: { kind: fetch } \| { kind: pull, rebase } \| { kind: push, force }, onProgress: Channel<Progress { phase, pct? }>` | `()` — one job per repo; push without upstream adds `-u <origin\|only remote> <branch>` |
+| `net_cancel` | `repoId` | `()` — kills the running job (`canceled` error) |
 
-Events: `repo://changed { repoId, kinds: (worktree|index|head|refs|op)[] }` from the watcher, routed by `src/stores/sync.ts`: status on worktree/index/head/op, HEAD + branches on head/refs, file tree on worktree (sidebar open).
+Events: `repo://changed { repoId, kinds: (worktree|index|head|refs|op)[] }` from the watcher, routed by `src/stores/sync.ts`: status on worktree/index/head/op, HEAD + branches + history (if visible, else marked stale) on head/refs, file tree on worktree (sidebar open).
 
 ## Performance rules
 1. **Status**: `git status --porcelain=v2 -z --untracked-files=all` (honors fsmonitor/untracked cache). Parsed in Rust, streamed in chunks of 500.

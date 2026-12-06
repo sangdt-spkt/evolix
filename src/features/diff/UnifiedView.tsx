@@ -11,7 +11,7 @@ import css from './diff.module.css';
 const ROW_H = 20;
 
 /** One panel: old lines (red) above new lines (green). No wrap; scrolls sideways. */
-export function UnifiedView(props: { diff: FileDiff; spans: Spans | null; nav: (n: Nav) => void }) {
+export function UnifiedView(props: { diff: FileDiff; spans: Spans | null; actions: boolean; nav: (n: Nav) => void }) {
   let scroller!: HTMLDivElement;
   const rows = createMemo(() => unifiedRows(props.diff));
 
@@ -35,7 +35,7 @@ export function UnifiedView(props: { diff: FileDiff; spans: Spans | null; nav: (
                 if (row.t === 'hunk') {
                   return (
                     <div class={css.row} style={{ top: `${v.start}px` }}>
-                      <HunkHeader idx={row.idx} hunk={row.hunk} />
+                      <HunkHeader idx={row.idx} hunk={row.hunk} actions={props.actions} />
                     </div>
                   );
                 }

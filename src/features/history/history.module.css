@@ -1,0 +1,270 @@
+/* ── Commit list ── */
+.log {
+  flex: none;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.title {
+  font-weight: 600;
+}
+.count,
+.ms,
+.dim {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--fs-sm);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 12px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.check input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+
+.row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 10px;
+  font-size: var(--fs-sm);
+  cursor: default;
+  white-space: nowrap;
+}
+.row:hover {
+  background: var(--surface);
+}
+.row.sel,
+.file.sel {
+  background: var(--accent-soft);
+}
+.graph {
+  flex: none;
+  height: 100%;
+  overflow: hidden;
+  padding-left: 4px;
+}
+.subject {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+}
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+.author {
+  flex: none;
+  width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-2);
+}
+.date {
+  flex: none;
+  width: 92px;
+  color: var(--muted);
+}
+.oid {
+  flex: none;
+  width: 64px;
+  font-family: var(--font-code);
+  font-size: var(--fs-xs);
+  color: var(--faint);
+}
+
+/* Ref badges */
+.ref {
+  flex: none;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 6px;
+  height: 18px;
+  line-height: 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+.local {
+  color: var(--lane-0);
+  border-color: var(--accent-ring);
+}
+.remote {
+  color: var(--muted);
+}
+.tag {
+  color: var(--theirs);
+}
+.head {
+  color: var(--del);
+}
+.current {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* ── Details ── */
+.detail {
+  flex: none;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-sunk);
+}
+.info {
+  flex: none;
+  max-height: 55%;
+  overflow: auto;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  user-select: text;
+}
+.subjectBig {
+  font-weight: 600;
+  line-height: 1.4;
+}
+.body {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 12px;
+  margin: 12px 0;
+  font-size: var(--fs-sm);
+}
+.meta dt {
+  color: var(--muted);
+}
+.meta dd {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.link {
+  margin-right: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.filesHead {
+  flex: none;
+  padding: 8px 14px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.file {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  text-align: left;
+  white-space: nowrap;
+}
+.file:hover {
+  background: var(--surface);
+}
+.code {
+  flex: none;
+  width: 12px;
+  font-family: var(--font-code);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--muted);
+}
+.cA {
+  color: var(--add);
+}
+.cD {
+  color: var(--del);
+}
+.cM {
+  color: var(--theirs);
+}
+.cR,
+.cC {
+  color: var(--accent);
+}
+.fname {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fdir {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  direction: rtl; /* keep the end of long paths visible */
+  text-align: left;
+}
+.stat {
+  flex: none;
+  font-size: var(--fs-xs);
+}
+.plus {
+  color: var(--add);
+}
+.minus {
+  color: var(--del);
+}
+
+.diff {
+  background: var(--bg);
+}

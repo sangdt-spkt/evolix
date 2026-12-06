@@ -35,7 +35,7 @@ Frontend-only commands (`npm run check`, `npm run build`, `npx vite`) also work 
 
 ## Code rules
 - **Heavy work lives in Rust.** Frontend only renders. Never diff, parse status or walk trees in JS.
-- **One feature = one module**, on both sides (`src-tauri/src/git/status.rs` ↔ `src/features/changes/`). No cross-feature imports except through `ipc/` and `stores/`.
+- **One feature = one module**, on both sides (`src-tauri/src/git/status.rs` ↔ `src/features/changes/`). No cross-feature imports except through `ipc/` and `stores/` — exception: `features/diff` is the shared diff UI (`DiffBody`, `DiffTools`, `PathLabel`) used by Changes and History.
 - **Names: short and meaningful.** `repo`, `stat`, `hunk`, `blob`, `oid`, `base/ours/theirs`, `sel` (selection), `opts`. No abbreviations a reader must guess (`x`, `tmp2`, `mgr`). Types are nouns (`FileStat`, `Hunk`), functions are verbs (`load_status`, `stage`).
 - Files stay small: aim < 300 lines; split when a file has two reasons to change.
 - Every Tauri command is `async`, returns `Result<T, AppError>`, and is registered in `src-tauri/src/cmd/mod.rs`. Frontend calls it only via typed wrappers in `src/ipc/`.

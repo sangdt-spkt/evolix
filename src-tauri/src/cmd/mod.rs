@@ -2,7 +2,10 @@
 //! and map errors. No git or business logic lives here.
 
 mod branch;
+mod commit;
 mod diff;
+mod log;
+mod remote;
 mod repo;
 mod status;
 mod tree;
@@ -30,6 +33,17 @@ pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static
         status::discard,
         diff::diff_file,
         diff::diff_hunk,
+        diff::diff_commit_file,
+        log::log_page,
+        log::commit_info,
+        commit::commit_create,
+        commit::commit_head_message,
+        commit::commit_cherry_pick,
+        commit::commit_revert,
+        commit::commit_reset,
+        commit::commit_checkout,
+        remote::net_run,
+        remote::net_cancel,
     ]
 }
 

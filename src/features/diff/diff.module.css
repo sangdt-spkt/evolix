@@ -91,7 +91,7 @@
 .note {
   flex: none;
   padding: 4px 12px;
-  background: rgba(240, 169, 75, 0.1);
+  background: var(--conflict-bg);
   color: var(--conflict);
   font-size: var(--fs-sm);
 }
@@ -165,11 +165,11 @@
   color: var(--del);
 }
 .wordAdd {
-  background: rgba(63, 185, 122, 0.32);
+  background: var(--add-word);
   border-radius: 2px;
 }
 .wordDel {
-  background: rgba(242, 112, 106, 0.32);
+  background: var(--del-word);
   border-radius: 2px;
 }
 .noEol {

@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use crate::error::{AppError, Result};
+use crate::git::remote::Job;
 use crate::git::Git;
 use crate::watch::RepoWatch;
 
@@ -27,6 +28,8 @@ impl Repo {
 #[derive(Default)]
 pub struct AppState {
     inner: Mutex<Repos>,
+    /// Running network job per repo (one at a time).
+    jobs: Mutex<HashMap<u32, Arc<Job>>>,
 }
 
 #[derive(Default)]
@@ -74,5 +77,26 @@ impl AppState {
 
     pub fn set_watch(&self, id: u32, w: RepoWatch) {
         self.inner.lock().expect("state lock").watches.insert(id, w);
+    }
+
+    /// Register a network job; fails if one is already running for the repo.
+    pub fn start_job(&self, id: u32) -> Result<Arc<Job>> {
+        let mut jobs = self.jobs.lock().expect("jobs lock");
+        if jobs.contains_key(&id) {
+            return Err(AppError::Other("another fetch/pull/push is running".into()));
+        }
+        let job = Arc::new(Job::default());
+        jobs.insert(id, job.clone());
+        Ok(job)
+    }
+
+    pub fn end_job(&self, id: u32) {
+        self.jobs.lock().expect("jobs lock").remove(&id);
+    }
+
+    pub fn cancel_job(&self, id: u32) {
+        if let Some(job) = self.jobs.lock().expect("jobs lock").get(&id) {
+            job.cancel();
+        }
     }
 }

@@ -8,7 +8,7 @@ import { Sidebar } from './Sidebar';
 import css from './shell.module.css';
 
 /**
- * ┌Rail┬Sidebar?┬Changes┬Main──────┐
+ * ┌Rail┬Sidebar?┬Changes?┬Main─────┐  (Changes hidden in History)
  * ├────┴────────┴───────┴──────────┤
  * │ Terminal?                      │
  */
@@ -20,7 +20,9 @@ export function Workspace() {
         <Show when={ui.sidebar}>
           <Sidebar />
         </Show>
-        <ChangesPanel />
+        <Show when={ui.view !== 'history'}>
+          <ChangesPanel />
+        </Show>
         <MainArea />
       </div>
       <Show when={ui.term}>

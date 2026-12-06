@@ -1,12 +1,11 @@
 import { Show } from 'solid-js';
 import { repoStore } from '../../stores/repo';
-import { toggleTheme, ui } from '../../stores/ui';
+import { setUi, toggleTheme, ui } from '../../stores/ui';
 import { Button, IconButton } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { NetButtons } from './NetButtons';
 import { RepoMenu } from './RepoMenu';
 import css from './shell.module.css';
-
-const SOON = 'Coming in Phase 4';
 
 export function TitleBar() {
   const head = () => repoStore.repo()?.head;
@@ -24,15 +23,13 @@ export function TitleBar() {
       </div>
       <RepoMenu />
       <Show when={head()}>
-        <Button icon="branch" title="Branches (Phase 1)">
+        <Button icon="branch" title="Show branches" onClick={() => setUi('sidebar', true)}>
           {branchText()}
         </Button>
       </Show>
       <div class={css.spacer} />
       <Show when={repoStore.repo()}>
-        <Button kind="ghost" disabled title={SOON}>Fetch</Button>
-        <Button kind="ghost" disabled title={SOON}>Pull</Button>
-        <Button kind="primary" disabled title={SOON}>Push</Button>
+        <NetButtons />
       </Show>
       <IconButton
         icon={ui.theme === 'dark' ? 'sun' : 'moon'}

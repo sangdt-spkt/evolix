@@ -125,3 +125,67 @@ export interface DiffOpts {
 }
 
 export type HunkAction = 'stage' | 'unstage' | 'discard';
+
+export type RefLabelKind = 'head' | 'local' | 'remote' | 'tag';
+
+export interface RefLabel {
+  name: string;
+  kind: RefLabelKind;
+  current: boolean;
+}
+
+/** Lane drawing for one log row: `top` = top edge → middle, `bottom` = middle → bottom edge. */
+export interface GraphRow {
+  col: number;
+  top: [number, number][];
+  bottom: [number, number][];
+  merge: boolean;
+}
+
+export interface Commit {
+  oid: string;
+  short: string;
+  parents: string[];
+  author: string;
+  email: string;
+  /** Unix seconds. */
+  date: number;
+  subject: string;
+  refs: RefLabel[];
+  graph: GraphRow;
+}
+
+export interface LogPage {
+  commits: Commit[];
+  more: boolean;
+  ms: number;
+}
+
+export interface CommitFile {
+  path: string;
+  oldPath: string | null;
+  code: 'A' | 'M' | 'D' | 'R' | 'C' | 'T';
+  added: number | null;
+  removed: number | null;
+}
+
+export interface CommitInfo {
+  oid: string;
+  parents: string[];
+  author: string;
+  email: string;
+  date: number;
+  committer: string;
+  commitDate: number;
+  message: string;
+  files: CommitFile[];
+}
+
+export type ResetMode = 'soft' | 'mixed' | 'hard';
+
+export type NetOp = { kind: 'fetch' } | { kind: 'pull'; rebase: boolean } | { kind: 'push'; force: boolean };
+
+export interface Progress {
+  phase: string;
+  pct: number | null;
+}

@@ -14,7 +14,7 @@ const ROW_H = 20;
  * Two panels: left = before, right = after, one shared scroll so rows stay
  * aligned. Long lines wrap; rows are measured so the virtual list stays exact.
  */
-export function SplitView(props: { diff: FileDiff; spans: Spans | null; nav: (n: Nav) => void }) {
+export function SplitView(props: { diff: FileDiff; spans: Spans | null; actions: boolean; nav: (n: Nav) => void }) {
   let scroller!: HTMLDivElement;
   const rows = createMemo(() => splitRows(props.diff));
 
@@ -43,7 +43,7 @@ export function SplitView(props: { diff: FileDiff; spans: Spans | null; nav: (n:
                     style={{ transform: `translateY(${v.start}px)` }}
                   >
                     {row.t === 'hunk' ? (
-                      <HunkHeader idx={row.idx} hunk={row.hunk} />
+                      <HunkHeader idx={row.idx} hunk={row.hunk} actions={props.actions} />
                     ) : (
                       <>
                         <Side line={row.l} side="old" spans={props.spans} />

@@ -236,3 +236,53 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ── Fetch / pull / push ── */
+.behind,
+.aheadOn {
+  margin-left: 2px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.behind {
+  color: var(--theirs);
+}
+.aheadOn {
+  opacity: 0.85;
+}
+.net {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.netBar {
+  width: 90px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+.netBar > div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.15s;
+}
+.netStop {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+}
+.netStop:hover {
+  background: var(--surface);
+  color: var(--text);
+}

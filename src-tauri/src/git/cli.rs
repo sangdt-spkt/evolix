@@ -1,6 +1,6 @@
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 
 use crate::error::{AppError, Result};
 
@@ -13,6 +13,10 @@ pub struct Git {
 impl Git {
     pub fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
     }
 
     /// Run and return stdout. Non-zero exit is an error.
@@ -45,6 +49,16 @@ impl Git {
         } else {
             Err(fail(args, &out))
         }
+    }
+
+    /// Start without waiting; stdout is discarded, stderr is piped (progress).
+    pub fn spawn(&self, args: &[&str]) -> Result<Child> {
+        command(&self.root, args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(spawn_err)
     }
 
     /// Run and return trimmed stdout as text; exit code 1 means "no value" (e.g. `symbolic-ref -q`
@@ -94,8 +108,12 @@ fn spawn_err(e: std::io::Error) -> AppError {
 }
 
 fn fail(args: &[&str], out: &Output) -> AppError {
+    git_err(args, &String::from_utf8_lossy(&out.stderr))
+}
+
+pub fn git_err(args: &[&str], stderr: &str) -> AppError {
     AppError::Git {
         cmd: args.first().copied().unwrap_or_default().to_owned(),
-        msg: String::from_utf8_lossy(&out.stderr).trim().to_owned(),
+        msg: stderr.trim().to_owned(),
     }
 }

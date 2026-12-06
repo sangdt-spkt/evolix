@@ -34,7 +34,7 @@
   flex: none;
   padding: 1px 6px;
   border-radius: var(--radius-sm);
-  background: rgba(240, 169, 75, 0.14);
+  background: var(--conflict-bg);
   color: var(--conflict);
   font-size: var(--fs-xs);
 }

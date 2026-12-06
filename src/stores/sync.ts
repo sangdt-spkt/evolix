@@ -1,6 +1,7 @@
 import { onRepoChanged } from '../ipc/status';
 import { branchStore } from './branches';
 import { fileStore } from './files';
+import { logStore } from './log';
 import { repoStore } from './repo';
 import { statusStore } from './status';
 import { ui } from './ui';
@@ -15,8 +16,12 @@ export async function startSync() {
     const has = (k: (typeof kinds)[number]) => kinds.includes(k);
 
     if (has('worktree') || has('index') || has('op') || has('head')) void statusStore.load();
-    if (has('head')) void repoStore.refreshHead(); // branch list follows HEAD
-    else if (has('refs')) void branchStore.load();
+    // A commit moves the current branch (refs) without touching .git/HEAD.
+    if (has('head') || has('refs')) {
+      void repoStore.refreshHead(); // branch list follows HEAD
+      logStore.invalidate();
+    }
+    if (has('refs')) void branchStore.load();
     if (has('worktree') && ui.sidebar) void fileStore.refresh();
   });
 

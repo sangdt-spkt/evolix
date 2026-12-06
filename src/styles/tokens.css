@@ -25,6 +25,16 @@
   --theirs: #f0a94b;
   --conflict: #f0a94b;
   --hunk-bg: #151a24;
+  --add-word: rgba(63, 185, 122, 0.32);
+  --del-word: rgba(242, 112, 106, 0.32);
+  --conflict-bg: rgba(240, 169, 75, 0.1);
+  /* Commit graph lanes */
+  --lane-0: #5b9cff;
+  --lane-1: #3fb97a;
+  --lane-2: #f0a94b;
+  --lane-3: #c792ea;
+  --lane-4: #f2706a;
+  --lane-5: #4fd1c5;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   /* syntax */
   --syn-kw: #c792ea;
@@ -63,6 +73,15 @@
   --theirs: #b26a00;
   --conflict: #b26a00;
   --hunk-bg: #eef2fa;
+  --add-word: rgba(26, 127, 75, 0.25);
+  --del-word: rgba(196, 56, 47, 0.22);
+  --conflict-bg: rgba(178, 106, 0, 0.1);
+  --lane-0: #2f6fdf;
+  --lane-1: #1a7f4b;
+  --lane-2: #b26a00;
+  --lane-3: #8a3fbf;
+  --lane-4: #c4382f;
+  --lane-5: #0f8a80;
   --shadow: 0 8px 24px rgba(20, 24, 33, 0.14);
   /* syntax */
   --syn-kw: #8a3fbf;

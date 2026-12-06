@@ -10,9 +10,9 @@ import css from './diff.module.css';
  * Takes the hunk itself (not an index into the store): while switching files
  * the store already holds the next diff but old rows have not unmounted yet.
  */
-export function HunkHeader(props: { idx: number; hunk: Hunk }) {
+export function HunkHeader(props: { idx: number; hunk: Hunk; actions: boolean }) {
   const h = () => props.hunk;
-  const area = () => statusStore.cur()?.area;
+  const area = () => (props.actions ? statusStore.cur()?.area : undefined);
   // Hunk patches need one path on both sides and a real index entry.
   const can = () => !statusStore.cur()?.change.orig && !diffStore.busy();
 

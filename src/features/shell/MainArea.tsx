@@ -5,6 +5,7 @@ import css from './shell.module.css';
 // CodeMirror is ~400 KB: load it on first file open, not at startup.
 const FileView = lazy(() => import('../tree/FileView').then((m) => ({ default: m.FileView })));
 const DiffView = lazy(() => import('../diff/DiffView').then((m) => ({ default: m.DiffView })));
+const HistoryView = lazy(() => import('../history/HistoryView').then((m) => ({ default: m.HistoryView })));
 
 /** Main content: diff / file view / resolver / history, by current view. */
 export function MainArea() {
@@ -18,10 +19,7 @@ export function MainArea() {
           <FileView />
         </Match>
         <Match when={ui.view === 'history'}>
-          <div class={css.empty}>
-            <b>History</b>
-            Commit graph and details arrive in Phase 4.
-          </div>
+          <HistoryView />
         </Match>
       </Switch>
     </main>

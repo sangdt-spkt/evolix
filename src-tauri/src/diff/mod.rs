@@ -1,4 +1,4 @@
-//! File diffs for the Changes panel, and hunk-level stage/unstage/discard.
+//! File diffs (working tree areas and commits), and hunk-level stage/unstage/discard.
 
 pub mod engine;
 pub mod patch;
@@ -17,17 +17,39 @@ use patch::Base;
 /// Files above this size (either side) are not diffed.
 pub const MAX_BYTES: u64 = 32 * 1024 * 1024;
 
-/// What a diff compares. `orig` is the source path of a staged rename.
+/// Which pair of versions a diff compares.
+#[derive(Debug, Clone, Copy)]
+pub enum Scope<'a> {
+    /// A list in the Changes panel.
+    Area(Area),
+    /// A commit against its parent (`None` = root commit).
+    Commit {
+        oid: &'a str,
+        parent: Option<&'a str>,
+    },
+}
+
+/// What a diff compares. `orig` is the source path of a rename.
 pub struct Target<'a> {
-    pub area: Area,
+    pub scope: Scope<'a>,
     pub path: &'a str,
     pub orig: Option<&'a str>,
 }
 
-impl Target<'_> {
+impl<'a> Target<'a> {
     /// (old side, new side, old path). `None` = the file doesn't exist there.
-    fn sides(&self) -> (Option<Src>, Option<Src>, &str) {
-        match self.area {
+    fn sides(&self) -> (Option<Src<'a>>, Option<Src<'a>>, &str) {
+        let area = match self.scope {
+            Scope::Area(a) => a,
+            Scope::Commit { oid, parent } => {
+                return (
+                    parent.map(Src::Rev),
+                    Some(Src::Rev(oid)),
+                    self.orig.unwrap_or(self.path),
+                )
+            }
+        };
+        match area {
             Area::Unstaged => (Some(Src::Index(0)), Some(Src::Worktree), self.path),
             Area::Staged => (
                 Some(Src::Head),
@@ -53,7 +75,7 @@ fn read_sides(root: &Path, t: &Target) -> Result<std::result::Result<Sides, File
         old_path: t.orig.map(str::to_owned),
         ..Default::default()
     };
-    let size = |src: Option<Src>, p: &str| -> Result<u64> {
+    let size = |src: Option<Src<'_>>, p: &str| -> Result<u64> {
         Ok(match src {
             Some(s) => blob::size(root, s, p)?.unwrap_or(0),
             None => 0,
@@ -64,7 +86,7 @@ fn read_sides(root: &Path, t: &Target) -> Result<std::result::Result<Sides, File
         fd.too_large = true;
         return Ok(Err(fd));
     }
-    let read = |src: Option<Src>, p: &str| -> Result<Vec<u8>> {
+    let read = |src: Option<Src<'_>>, p: &str| -> Result<Vec<u8>> {
         Ok(match src {
             Some(s) => blob::read(root, s, p)?.unwrap_or_default(),
             None => Vec::new(),
@@ -119,9 +141,11 @@ pub fn apply_hunk(
     action: HunkAction,
 ) -> Result<()> {
     let ok = matches!(
-        (t.area, action),
-        (Area::Unstaged, HunkAction::Stage | HunkAction::Discard)
-            | (Area::Staged, HunkAction::Unstage)
+        (t.scope, action),
+        (
+            Scope::Area(Area::Unstaged),
+            HunkAction::Stage | HunkAction::Discard
+        ) | (Scope::Area(Area::Staged), HunkAction::Unstage)
     );
     if !ok || t.orig.is_some() {
         return Err(AppError::Other(
@@ -187,7 +211,7 @@ mod tests {
             ignore_ws: false,
         };
         let unstaged = Target {
-            area: Area::Unstaged,
+            scope: Scope::Area(Area::Unstaged),
             path: "f.txt",
             orig: None,
         };
@@ -197,7 +221,7 @@ mod tests {
         // Stage only the second hunk.
         apply_hunk(&git, root, &unstaged, opts, 1, HunkAction::Stage).unwrap();
         let staged = Target {
-            area: Area::Staged,
+            scope: Scope::Area(Area::Staged),
             path: "f.txt",
             orig: None,
         };
@@ -228,14 +252,14 @@ mod tests {
         fs::write(dir.path().join("n.txt"), "a\nb\n").unwrap();
         fs::write(dir.path().join("b.bin"), [0u8, 1]).unwrap();
         let t = Target {
-            area: Area::Untracked,
+            scope: Scope::Area(Area::Untracked),
             path: "n.txt",
             orig: None,
         };
         let d = file_diff(dir.path(), &t, DiffOpts::default()).unwrap();
         assert_eq!((d.added, d.removed, d.hunks.len()), (2, 0, 1));
         let t = Target {
-            area: Area::Untracked,
+            scope: Scope::Area(Area::Untracked),
             path: "b.bin",
             orig: None,
         };

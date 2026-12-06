@@ -4,6 +4,10 @@
 pub mod blob;
 pub mod branch;
 pub mod cli;
+pub mod commit;
+pub mod graph;
+pub mod log;
+pub mod remote;
 pub mod repo;
 pub mod stage;
 pub mod status;

@@ -3,17 +3,18 @@ import { createMemo, createSignal, For, Show } from 'solid-js';
 import { fileStore } from '../../stores/files';
 import { statusStore, type Item } from '../../stores/status';
 import { resize, setUi, setView, ui } from '../../stores/ui';
-import { Button, IconButton } from '../../ui/Button';
+import { IconButton } from '../../ui/Button';
 import { Resizer } from '../../ui/Resizer';
 import shell from '../shell/shell.module.css';
 import { confirmDiscard, toggleStage } from './actions';
 import { ChangeRow } from './ChangeRow';
+import { CommitBox } from './CommitBox';
 import { buildRows } from './rows';
 import css from './changes.module.css';
 
 const ROW_H = 28;
 
-/** Working changes (virtualized) + commit box (commit lands in Phase 4). */
+/** Working changes (virtualized) + commit box. */
 export function ChangesPanel() {
   let scroller!: HTMLDivElement;
   const [closed, setClosed] = createSignal(new Set<string>());
@@ -62,7 +63,6 @@ export function ChangesPanel() {
     e.preventDefault();
   }
 
-  const staged = () => statusStore.lists().staged.length;
 
   return (
     <>
@@ -111,12 +111,7 @@ export function ChangesPanel() {
           </Show>
         </div>
 
-        <div class={shell.foot}>
-          <textarea class={shell.msg} placeholder="Commit message…" aria-label="Commit message" disabled />
-          <Button kind="primary" disabled title="Coming in Phase 4">
-            {staged() ? `Commit ${staged()} file${staged() > 1 ? 's' : ''}` : 'Commit'}
-          </Button>
-        </div>
+        <CommitBox />
       </section>
       <Resizer axis="x" label="Resize changes panel" size={ui.changesW} onSize={(px) => resize('changesW', px)} />
     </>

@@ -46,10 +46,17 @@ Known limits: diff compares raw bytes, so a file whose only difference is CRLF�
 
 **→ Review checkpoint after Phase 3.**
 
-## Phase 4 — Commit & history ☐
+## Phase 4 — Commit & history ◐
 - Commit box (message, amend, sign-off), commit staged.
 - Fetch / pull / push with progress, credential prompts handled by git (askpass).
 - Log with commit graph (virtualized, lazy pages), commit details + diff of a commit.
+
+Code done: commit box (amend prefills HEAD's message and restores the draft when turned off, sign-off, Ctrl+Enter, 72-char subject hint); Fetch (all, prune) / Pull (merge or rebase, right-click to choose) / Push (sets upstream when missing, right-click = force-with-lease) with ahead/behind counts, live progress and cancel; History view: commit list with graph lanes computed in Rust, ref badges, all-branches toggle, 400-commit pages loaded on scroll; commit details (message, author/committer, parents, files with +/−) and the diff of a file in the commit (same unified/split view); actions: checkout (detached), new branch, cherry-pick, revert, reset soft/mixed/hard (confirm; hard is red).
+Verified: clippy clean, 34 Rust tests pass (graph lanes, log paging/refs/renames/binary, commit/amend/sign-off/revert/reset, push/fetch/pull against a local bare remote, progress parsing). Pending: manual check in the app.
+Known limits:
+- Credentials: git runs with `GIT_TERMINAL_PROMPT=0`, so HTTPS needs a credential helper and SSH an agent (or unencrypted key); otherwise the error is shown. Use the terminal (Phase 6) for interactive auth. An askpass bridge is a Phase 7 item.
+- `--date-order` needs a full walk on repos without a commit-graph file (slow first page on huge repos): benchmark in Phase 7, consider `git commit-graph write` hint.
+- Cherry-pick / revert conflicts leave the repo mid-operation; the UI for that is Phase 5.
 
 ## Phase 5 — Merge / rebase / cherry-pick ☐
 - Detect state (`MERGE_HEAD`, `rebase-merge/`, `rebase-apply/`, `CHERRY_PICK_HEAD`); banner with Continue / Skip / Abort.
