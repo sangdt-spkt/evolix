@@ -207,7 +207,7 @@ export function Panes(props: { m: Merge3; repoId: number }) {
           <div ref={oursEl} class={css.ed} />
         </div>
         <div class={`${css.pane} ${css.mid}`}>
-          <div class={css.label}>Result</div>
+          <div class={css.label} title="Editable: type here to adjust the merge">Result · editable</div>
           <div ref={resultEl} class={css.ed} />
         </div>
         <div class={css.pane}>

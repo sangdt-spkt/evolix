@@ -56,4 +56,4 @@ Light theme mirrors the same tokens (defined in `tokens.css`).
 - Hover file row → stage/unstage/discard icon buttons. Space = stage toggle.
 - Diff header: Unified|Split toggle (remembered), whitespace toggle, prev/next hunk (`Alt+↑/↓`), Stage hunk on hunk header.
 - Merge: Continue disabled until conflicts = 0; Abort asks confirm.
-- Resolver: each conflict chunk has `Use ours` / `Use theirs` / `Both` in the result pane; every change in the side panes has `Accept →` / `← Accept` and `Remove` (removed changes are dimmed and struck through); result pane editable; `Mark resolved` = write + `git add`.
+- Resolver: each conflict chunk has `Use ours` / `Use theirs` / `Both` in the result pane; every conflict in the side panes has `Accept →` / `← Accept` and `Remove` (removed sides are dimmed and struck through; auto-merged changes are only highlighted); the result pane is labelled editable and hand edits survive later Accept/Remove; result pane editable; `Mark resolved` = write + `git add`.

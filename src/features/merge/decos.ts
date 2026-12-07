@@ -148,23 +148,21 @@ const mirror = StateField.define<Region[]>({
 /** Push the result's region states into a side editor. */
 export const syncSide = (view: EditorView, list: Region[]) => view.dispatch({ effects: syncEffect.of(list) });
 
-/** Side pane: Accept / Remove one side of a change. */
+/** Side pane: Accept / Remove one side of a conflict. */
 class SideBar extends WidgetType {
   constructor(
     readonly id: number,
     readonly st: St,
-    readonly conflict: boolean,
   ) {
     super();
   }
   eq(o: SideBar) {
-    return o.id === this.id && o.st === this.st && o.conflict === this.conflict;
+    return o.id === this.id && o.st === this.st;
   }
   toDOM(view: EditorView) {
     const conf = view.state.facet(sideConf);
     const side = conf?.side ?? 'ours';
-    const what = this.conflict ? 'Conflict' : 'Change';
-    const label = { open: what, used: `✓ ${what} accepted`, dropped: `${what} removed`, none: '' }[this.st];
+    const label = { open: 'Conflict', used: '✓ Accepted', dropped: 'Removed', none: '' }[this.st];
     const el = bar(`cm-m-sideBar cm-m-side-${this.st}`, label);
     const accept = side === 'ours' ? 'Accept →' : '← Accept';
     const cls = side === 'ours' ? 'cm-m-btnOurs' : 'cm-m-btnTheirs';
@@ -188,8 +186,11 @@ function buildSide(state: EditorState): DecorationSet {
     const [a, b] = r.chunk[side];
     const from = posOf(doc, a);
     const conflict = r.kind === 'conflict';
-    const w = Decoration.widget({ widget: new SideBar(r.id, st, conflict), block: true, side: -2 });
-    out.push(w.range(doc.lineAt(from).from));
+    // Clean (auto-merged) changes are only highlighted; conflicts get Accept / Remove.
+    if (conflict) {
+      const w = Decoration.widget({ widget: new SideBar(r.id, st), block: true, side: -2 });
+      out.push(w.range(doc.lineAt(from).from));
+    }
     const cls = `cm-m-${side}${conflict ? 'C' : ''}${st === 'dropped' ? ' cm-m-off' : ''}`;
     mark(out, doc, from, posOf(doc, b), cls);
   }

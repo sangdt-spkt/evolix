@@ -160,11 +160,37 @@ function choose(view: EditorView, id: number, ours: St, theirs: St) {
   });
 }
 
-/** Accept (`used`) or remove (`dropped`) one side of a region. */
+/**
+ * Hand-edited region: keep the user's text. Accept adds that side's text
+ * (ours at the top, theirs at the bottom); Remove takes it out if it is
+ * still there verbatim, else only the state changes.
+ */
+function patch(view: EditorView, r: Region, side: SideName, st: 'used' | 'dropped') {
+  const src = view.state.facet(sources);
+  if (!src) return;
+  const add = slice(src[side], r.chunk[side], src.sep);
+  const cur = view.state.sliceDoc(r.from, r.to);
+  let changes: { from: number; to?: number; insert?: string } | undefined;
+  if (st === 'used' && add) {
+    if (side === 'ours') changes = { from: r.from, insert: add };
+    else changes = { from: r.to, insert: cur && !cur.endsWith(src.sep) ? src.sep + add : add };
+  } else if (st === 'dropped' && add) {
+    const at = side === 'ours' ? cur.indexOf(add) : cur.lastIndexOf(add);
+    if (at >= 0) changes = { from: r.from + at, to: r.from + at + add.length };
+  }
+  view.dispatch({
+    changes,
+    effects: setPick.of({ id: r.id, ours: r.ours, theirs: r.theirs, [side]: st, edited: true }),
+    userEvent: 'input.resolve',
+  });
+}
+
+/** Accept (`used`) or remove (`dropped`) one side of a conflict. */
 export function setSide(view: EditorView, id: number, side: SideName, st: 'used' | 'dropped') {
   const r = view.state.field(regions).find((x) => x.id === id);
   if (!r || r[side] === 'none') return;
   if (r.kind === 'both') return choose(view, id, st, st);
+  if (r.edited) return patch(view, r, side, st);
   const next = { ours: r.ours, theirs: r.theirs, [side]: st };
   choose(view, id, next.ours, next.theirs);
 }
