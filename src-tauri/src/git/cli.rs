@@ -1,6 +1,7 @@
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
+use std::sync::{Arc, OnceLock};
 
 use crate::error::{AppError, Result};
 
@@ -8,15 +9,35 @@ use crate::error::{AppError, Result};
 #[derive(Debug, Clone)]
 pub struct Git {
     root: PathBuf,
+    /// `.git` directory (differs from `root/.git` in linked worktrees), resolved once.
+    dir: Arc<OnceLock<PathBuf>>,
 }
 
 impl Git {
     pub fn new(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into() }
+        Self {
+            root: root.into(),
+            dir: Arc::default(),
+        }
     }
 
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    /// Absolute git directory.
+    pub fn dir(&self) -> Result<&Path> {
+        if let Some(d) = self.dir.get() {
+            return Ok(d);
+        }
+        let out = self.run(&["rev-parse", "--absolute-git-dir"])?;
+        let d = PathBuf::from(String::from_utf8_lossy(&out).trim_end());
+        Ok(self.dir.get_or_init(|| d))
+    }
+
+    /// Run and keep the output whatever the exit code (callers inspect it).
+    pub fn output(&self, args: &[&str]) -> Result<Output> {
+        exec(&self.root, args)
     }
 
     /// Run and return stdout. Non-zero exit is an error.
@@ -88,7 +109,10 @@ fn command(dir: &Path, args: &[&str]) -> Command {
         // Never block on an interactive prompt; the UI handles credentials.
         .env("GIT_TERMINAL_PROMPT", "0")
         // Read-only commands (status, diff) must not take the index lock.
-        .env("GIT_OPTIONAL_LOCKS", "0");
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        // No terminal to edit in: `:` makes git keep the prepared message
+        // (merge/rebase/cherry-pick --continue).
+        .env("GIT_EDITOR", ":");
 
     #[cfg(windows)]
     {

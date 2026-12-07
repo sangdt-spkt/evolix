@@ -24,9 +24,9 @@ src-tauri/src/
   error.rs           AppError (thiserror) → serialized to { code, msg }
   state.rs           AppState: open repos, job registry, caches
   model/             serde types shared with TS (camelCase)
-    repo.rs  stat.rs  diff.rs  branch.rs  tree.rs  log.rs
+    repo.rs  stat.rs  diff.rs  branch.rs  tree.rs  log.rs  op.rs
   git/
-    cli.rs           run `git` (env, cwd, timeout, cancel, -z parsing helpers)
+    cli.rs           run `git` (env: no prompt, no optional locks, `GIT_EDITOR=:`; cached git dir)
     repo.rs          discover repo root, read HEAD
     branch.rs        list/checkout/create/delete
     tree.rs          list one worktree directory (`ignore` crate, honors .gitignore), read file, path safety
@@ -35,26 +35,29 @@ src-tauri/src/
     stage.rs         stage/unstage/discard via `--pathspec-from-file` on stdin (hunks: P3)
     log.rs           log pages (`--date-order`, refs from `%D`), commit info + changed files (`diff-tree -z`)
     graph.rs         lane assignment → per-row segments (top half / bottom half) for the commit graph
-    commit.rs        commit (message on stdin), amend/sign-off, cherry-pick, revert, reset, detached checkout
+    commit.rs        commit (message on stdin), amend/sign-off, reset, detached checkout
     remote.rs        fetch/pull/push: `--progress` parsed from stderr, cancel via `Job` (kills the child)
-    state.rs         (P5) merge/rebase/cherry-pick detection
-    conflict.rs      (P5) read stages :1:/:2:/:3:, write result
+    op.rs            merge/rebase/cherry-pick/revert: state from git-dir marker files (+ labels, step, MERGE_MSG),
+                     start (a stop on `CONFLICT` is `Outcome::Conflict`, not an error), continue/skip/abort,
+                     take a whole side (`checkout --ours/--theirs` + add, or `rm`), save a result + add
   diff/
     mod.rs           Scope (working-tree area | commit vs parent) → sides, file_diff, apply_hunk
     engine.rs        imara-diff → raw hunks (token ranges) → rendered hunks + word ranges
     patch.rs         one-hunk patch for `git apply`
+    merge3.rs        3-way merge of index stages 1/2/3: both sides diffed against base, overlapping/touching
+                     edits grouped into chunks (ours | theirs | both | conflict); conflicts start as base text
   watch.rs           notify watcher per repo, 150 ms debounce, .gitignore-aware, emits `repo://changed { repoId, kinds }`
   pty/mod.rs         (P6) spawn/resize/write/read
   cache/mod.rs       LRU (blob, diff) keyed by oid pair
   cmd/
-    mod.rs  repo.rs  branch.rs  tree.rs  status.rs  diff.rs  log.rs  commit.rs  remote.rs
+    mod.rs  repo.rs  branch.rs  tree.rs  status.rs  diff.rs  log.rs  commit.rs  op.rs  remote.rs
 
   recent.rs          recent repos list (app config dir, atomic write)
 
 src/
   main.tsx  App.tsx
   ipc/               core.ts (typed `call`, AppError) + one wrapper file per domain + types.ts
-  stores/            repo ui persist branches files status diff log commit net toast sync
+  stores/            repo ui persist branches files status diff log commit net op toast sync
   features/
     shell/           TitleBar, NetButtons (fetch/pull/push + progress), Rail, Sidebar, StatusBar, layout
     branches/        BranchList
@@ -62,7 +65,11 @@ src/
     changes/         ChangesPanel, ChangeRow, rows.ts, actions.ts, CommitBox
     diff/            shared diff UI (used by Changes and History): DiffBody, DiffTools, PathLabel, UnifiedView, SplitView,
                      HunkHeader, Code, rows.ts, highlight.ts, nav.ts; DiffView = the Changes-side header + body
-    merge/           (P5) MergeBanner, Resolver3
+    merge/           OpBanner (state + Continue/Skip/Abort), Resolver (loads Merge3; TakePanel for binary/big/
+                     modify-delete), Panes (3 CodeMirror views, drafts kept per file), regions.ts (result regions:
+                     StateField mapped through edits; per-side state open/used/dropped, text rebuilt from accepted
+                     sides; undoable), decos.ts (conflict bars in result, Accept/Remove bars in side panes, which
+                     mirror the result's regions), sync.ts (scroll link by chunk)
     history/         HistoryView, LogList, Graph (SVG per row), Refs, CommitDetail, actions.ts
     terminal/        (P6) Terminal
   ui/                format.ts (dates), Button, IconButton, Resizer, Icon, Menu (context menu host), Dialog (prompt/confirm host), Toasts
@@ -70,7 +77,7 @@ src/
   styles/            tokens.css, base.css
 ```
 
-## IPC contract (Phase 0–4)
+## IPC contract (Phase 0–5)
 
 | Command | In | Out |
 |---|---|---|
@@ -83,7 +90,7 @@ src/
 | `tree_list` | `repoId, dir` | `TreeEntry[]` (one level) |
 | `file_read` | `repoId, path` | `FileBlob { path, size, binary, big, text? }` (rev reads: P3) |
 | `branch_create` / `branch_rename` / `branch_delete` | `repoId, name, start?, switch` / `old, new` / `name, force` | `()` |
-| `status_load` | `repoId` | `Status` (whole; streaming deferred until benchmarks show a need) |
+| `status_load` | `repoId` | `Status` (whole, incl. `op: OpState { kind, ours, theirs, step?, total?, msg? }?`; streaming deferred until benchmarks show a need) |
 | `stage` / `unstage` | `repoId, paths[]` | `()` |
 | `discard` | `repoId, area, paths[]` | `()` — `untracked` deletes files (`git clean`), else `git restore --worktree` |
 | `diff_file` | `repoId, area, path, orig?, opts { ctx, ignoreWs }` | `FileDiff { hunks[{ oldStart, oldLen, newStart, newLen, lines[{ kind, old, new, text, words, noEol }] }], added, removed, binary, tooLarge, big, ms }` |
@@ -93,8 +100,14 @@ src/
 | `commit_info` | `repoId, oid` | `CommitInfo { oid, parents, author, email, date, committer, commitDate, message, files[{ path, oldPath, code, added?, removed? }] }` |
 | `commit_create` | `repoId, msg, amend, signoff` | short oid |
 | `commit_head_message` | `repoId` | `string?` (prefill amend) |
-| `commit_cherry_pick` / `commit_revert` / `commit_checkout` | `repoId, oid` | `()` — merges use `-m 1` |
+| `commit_checkout` | `repoId, oid` | `()` |
 | `commit_reset` | `repoId, oid, mode: soft\|mixed\|hard` | `()` |
+| `op_merge` / `op_rebase` | `repoId, rev` | `Outcome: done\|conflict` |
+| `op_cherry_pick` / `op_revert` | `repoId, oid` | `Outcome` — merges use `-m 1` |
+| `op_act` | `repoId, kind: merge\|rebase\|cherryPick\|revert, action: continue\|skip\|abort, msg?` | `Outcome` — `msg` replaces `MERGE_MSG` (not for rebase) |
+| `conflict_load` | `repoId, path` | `Merge3 { path, base?, ours?, theirs?, result, chunks[{ kind, base, ours, theirs, result }], binary, big, crlf }` — ranges are `[start, end)` lines |
+| `conflict_save` | `repoId, path, text` | `()` — write + `git add` |
+| `conflict_take` | `repoId, paths[], side: ours\|theirs` | `()` |
 | `net_run` | `repoId, op: { kind: fetch } \| { kind: pull, rebase } \| { kind: push, force }, onProgress: Channel<Progress { phase, pct? }>` | `()` — one job per repo; push without upstream adds `-u <origin\|only remote> <branch>` |
 | `net_cancel` | `repoId` | `()` — kills the running job (`canceled` error) |
 

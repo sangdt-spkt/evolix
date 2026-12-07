@@ -3,6 +3,7 @@ import { fileStore } from '../../stores/files';
 import { keyOf, statusStore, type Item } from '../../stores/status';
 import { confirm } from '../../ui/Dialog';
 import type { MenuEntry } from '../../ui/Menu';
+import { opStore } from '../../stores/op';
 import { setView } from '../../stores/ui';
 
 /** Stage unstaged/untracked items, unstage staged ones. */
@@ -66,11 +67,21 @@ export function menuFor(item: Item): MenuEntry[] {
   const items = sel.some((i) => i.area === item.area && i.change.path === item.change.path) ? sel : [item];
   const n = items.length > 1 ? ` ${items.length} files` : '';
   const staged = item.area === 'staged';
+  if (item.area === 'conflict') {
+    const paths = items.filter((i) => i.area === 'conflict').map((i) => i.change.path);
+    return [
+      { label: `Resolve${n} using ours`, run: () => opStore.take(paths, 'ours') },
+      { label: `Resolve${n} using theirs`, run: () => opStore.take(paths, 'theirs') },
+      null,
+      { label: 'Open file', disabled: item.change.code === 'D', run: () => fileStore.openFile(item.change.path) },
+      { label: 'Copy path', run: () => navigator.clipboard.writeText(item.change.path) },
+    ];
+  }
   return [
     staged
       ? { label: `Unstage${n}`, run: () => statusStore.unstage(items) }
-      : { label: `Stage${n}`, run: () => statusStore.stage(items), disabled: item.area === 'conflict' },
-    { label: `Discard${n}…`, danger: true, disabled: staged || item.area === 'conflict', run: () => confirmDiscard(items) },
+      : { label: `Stage${n}`, run: () => statusStore.stage(items) },
+    { label: `Discard${n}…`, danger: true, disabled: staged, run: () => confirmDiscard(items) },
     null,
     { label: 'Open file', disabled: item.change.code === 'D', run: () => fileStore.openFile(item.change.path) },
     { label: 'Copy path', run: () => navigator.clipboard.writeText(item.change.path) },

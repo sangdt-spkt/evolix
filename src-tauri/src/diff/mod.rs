@@ -1,6 +1,7 @@
 //! File diffs (working tree areas and commits), and hunk-level stage/unstage/discard.
 
 pub mod engine;
+pub mod merge3;
 pub mod patch;
 
 use std::path::Path;

@@ -18,7 +18,7 @@ function createDiffStore() {
   async function load(item: Item | null, keep = false) {
     const id = repoStore.repo()?.id;
     const my = ++seq;
-    if (!item || id === undefined) {
+    if (!item || id === undefined || item.area === 'conflict') {
       setDiff(null);
       return;
     }

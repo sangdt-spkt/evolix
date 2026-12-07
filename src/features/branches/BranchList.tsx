@@ -1,6 +1,8 @@
 import { createSignal, For, type JSX, Show } from 'solid-js';
 import type { Branch } from '../../ipc/types';
 import { branchStore } from '../../stores/branches';
+import { opStore } from '../../stores/op';
+import { repoStore } from '../../stores/repo';
 import { confirm, prompt } from '../../ui/Dialog';
 import { Icon, type IconName } from '../../ui/Icon';
 import { openMenu, type MenuEntry } from '../../ui/Menu';
@@ -76,6 +78,12 @@ function menuFor(b: Branch): MenuEntry[] {
     { label: b.kind === 'tag' ? 'Checkout (detached)' : 'Checkout', disabled: b.head, run: () => branchStore.checkout(b) },
     { label: 'New branch from here…', run: () => newBranch(b.name) },
   ];
+  const cur = repoStore.repo()?.head.branch ?? 'HEAD';
+  items.push(
+    null,
+    { label: `Merge into ${cur}…`, disabled: b.head, run: () => mergeBranch(b.name, cur) },
+    { label: `Rebase ${cur} onto this…`, disabled: b.head, run: () => rebaseOnto(b.name, cur) },
+  );
   if (b.kind === 'local') {
     items.push(
       null,
@@ -85,6 +93,19 @@ function menuFor(b: Branch): MenuEntry[] {
   }
   items.push(null, { label: 'Copy name', run: () => navigator.clipboard.writeText(b.name) });
   return items;
+}
+
+async function mergeBranch(name: string, cur: string) {
+  if (await confirm({ title: `Merge ${name} into ${cur}?`, ok: 'Merge' })) await opStore.merge(name);
+}
+
+async function rebaseOnto(name: string, cur: string) {
+  const ok = await confirm({
+    title: `Rebase ${cur} onto ${name}?`,
+    msg: `Replays the commits of ${cur} on top of ${name}. Their hashes change.`,
+    ok: 'Rebase',
+  });
+  if (ok) await opStore.rebase(name);
 }
 
 export async function newBranch(start: string | null) {

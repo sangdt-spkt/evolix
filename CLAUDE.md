@@ -3,7 +3,7 @@
 Desktop git client, cross-platform (Linux, macOS, Windows). Goals: fast and light on large repos and large diffs, clean UI, easy-to-maintain modular code.
 
 Docs (read before working on a phase):
-- `docs/plan.md` — phases, scope, status. **Current scope: Phase 0 → 3, then review.**
+- `docs/plan.md` — phases, scope, status. **Phases 0 → 4 done; Phase 5 (merge/rebase/cherry-pick) in review; next: Phase 6 (terminal).**
 - `docs/architecture.md` — stack, module layout, IPC contract, performance rules.
 - `docs/design.md` — UI layout, design tokens, screens. Visual mockups: Design canvas (link in `docs/design.md`).
 
@@ -22,6 +22,7 @@ The dev machine runs Ubuntu 20.04, which lacks `webkit2gtk-4.1` (required by Tau
 - `scripts/dev.sh` — `npm install` + `npm run tauri dev` in the container
 - `scripts/dev.sh <cmd>` — run any command in the container, e.g. `scripts/dev.sh cargo test --manifest-path src-tauri/Cargo.toml`
 - `scripts/dev.sh shell` — interactive shell
+- `scripts/conflict-repo.sh [dir]` — throwaway repo with conflicting branches (default `~/evolix-test/mtest`; must be under `$HOME`, the only host dir the container mounts)
 Frontend-only commands (`npm run check`, `npm run build`, `npx vite`) also work on the host.
 
 ## Commands

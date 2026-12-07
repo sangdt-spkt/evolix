@@ -28,6 +28,8 @@
   --add-word: rgba(63, 185, 122, 0.32);
   --del-word: rgba(242, 112, 106, 0.32);
   --conflict-bg: rgba(240, 169, 75, 0.1);
+  --ours-bg: rgba(91, 156, 255, 0.12);
+  --theirs-bg: rgba(240, 169, 75, 0.12);
   /* Commit graph lanes */
   --lane-0: #5b9cff;
   --lane-1: #3fb97a;
@@ -76,6 +78,8 @@
   --add-word: rgba(26, 127, 75, 0.25);
   --del-word: rgba(196, 56, 47, 0.22);
   --conflict-bg: rgba(178, 106, 0, 0.1);
+  --ours-bg: rgba(47, 111, 223, 0.1);
+  --theirs-bg: rgba(178, 106, 0, 0.1);
   --lane-0: #2f6fdf;
   --lane-1: #1a7f4b;
   --lane-2: #b26a00;

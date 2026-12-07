@@ -18,6 +18,7 @@ pub fn load(git: &Git) -> Result<Status> {
         "--ignore-submodules=dirty",
     ])?;
     let mut st = parse(&out);
+    st.op = super::op::state(git)?;
     st.ms = t.elapsed().as_millis() as u64;
     Ok(st)
 }

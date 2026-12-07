@@ -39,7 +39,7 @@ impl<'a, T: Copy + Hash + Eq> TokenSource for Toks<'a, T> {
 }
 
 /// Changed regions as `(old_range, new_range)` in token indices.
-fn regions<T: Copy + Hash + Eq>(old: &[T], new: &[T]) -> Vec<(Range<u32>, Range<u32>)> {
+pub fn regions<T: Copy + Hash + Eq>(old: &[T], new: &[T]) -> Vec<(Range<u32>, Range<u32>)> {
     let input = InternedInput::new(Toks(old), Toks(new));
     let mut out = Vec::new();
     diff(

@@ -1,8 +1,9 @@
 import { branchCreate } from '../../ipc/branch';
-import { checkoutCommit, cherryPick, reset, revert } from '../../ipc/commit';
+import { checkoutCommit, reset } from '../../ipc/commit';
 import type { Commit, ResetMode } from '../../ipc/types';
 import { branchStore } from '../../stores/branches';
 import { logStore } from '../../stores/log';
+import { opStore } from '../../stores/op';
 import { repoStore } from '../../stores/repo';
 import { statusStore } from '../../stores/status';
 import { attempt, notify } from '../../stores/toast';
@@ -17,7 +18,6 @@ async function act(job: (id: number) => Promise<unknown>, done: string) {
   const id = repoStore.id();
   if (id === undefined) return;
   const ok = await attempt(() => job(id));
-  // Even a failed cherry-pick/revert can leave conflicts behind: refresh anyway.
   void statusStore.load();
   void repoStore.refreshHead();
   void branchStore.load();
@@ -41,12 +41,28 @@ export async function newBranch(c: Target) {
 
 export async function pick(c: Target) {
   const ok = await confirm({ title: `Cherry-pick ${c.short}?`, msg: c.subject, ok: 'Cherry-pick' });
-  if (ok) await act((id) => cherryPick(id, c.oid), `Cherry-picked ${c.short}`);
+  if (ok) await opStore.pick(c.oid, c.short);
 }
 
 export async function undo(c: Target) {
   const ok = await confirm({ title: `Revert ${c.short}?`, msg: `Creates a new commit that undoes: ${c.subject}`, ok: 'Revert' });
-  if (ok) await act((id) => revert(id, c.oid), `Reverted ${c.short}`);
+  if (ok) await opStore.revert(c.oid, c.short);
+}
+
+export async function mergeHere(c: Target) {
+  const into = repoStore.repo()?.head.branch ?? 'HEAD';
+  const ok = await confirm({ title: `Merge ${c.short} into ${into}?`, msg: c.subject, ok: 'Merge' });
+  if (ok) await opStore.merge(c.oid);
+}
+
+export async function rebaseHere(c: Target) {
+  const cur = repoStore.repo()?.head.branch ?? 'HEAD';
+  const ok = await confirm({
+    title: `Rebase ${cur} onto ${c.short}?`,
+    msg: `Replays the commits of ${cur} on top of ${c.short}. Their hashes change.`,
+    ok: 'Rebase',
+  });
+  if (ok) await opStore.rebase(c.oid);
 }
 
 const RESET_MSG: Record<ResetMode, string> = {
@@ -74,6 +90,8 @@ export function commitMenu(c: Target): MenuEntry[] {
     null,
     { label: 'Cherry-pick', run: () => void pick(c) },
     { label: 'Revert', run: () => void undo(c) },
+    { label: 'Merge into current…', run: () => void mergeHere(c) },
+    { label: 'Rebase current onto here…', run: () => void rebaseHere(c) },
     null,
     { label: 'Reset soft', run: () => void resetTo(c, 'soft') },
     { label: 'Reset mixed', run: () => void resetTo(c, 'mixed') },

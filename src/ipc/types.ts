@@ -74,7 +74,50 @@ export interface Status {
   unstaged: Change[];
   untracked: Change[];
   conflicts: Change[];
+  op: OpState | null;
   ms: number;
+}
+
+export type OpKind = 'merge' | 'rebase' | 'cherryPick' | 'revert';
+export type OpAction = 'continue' | 'skip' | 'abort';
+/** `conflict`: stopped on conflicts, the operation is still in progress. */
+export type Outcome = 'done' | 'conflict';
+export type Side = 'ours' | 'theirs';
+
+export interface OpState {
+  kind: OpKind;
+  /** Current branch, or the rebase target. */
+  ours: string;
+  /** Merged branch, or the commit being applied. */
+  theirs: string;
+  step: number | null;
+  total: number | null;
+  /** Prepared commit message (merge / pick / revert). */
+  msg: string | null;
+}
+
+export type ChunkKind = 'ours' | 'theirs' | 'both' | 'conflict';
+
+/** `[start, end)` line indices (0-based) in each text. */
+export interface Chunk {
+  kind: ChunkKind;
+  base: [number, number];
+  ours: [number, number];
+  theirs: [number, number];
+  result: [number, number];
+}
+
+/** A side is null when the file does not exist there. */
+export interface Merge3 {
+  path: string;
+  base: string | null;
+  ours: string | null;
+  theirs: string | null;
+  result: string;
+  chunks: Chunk[];
+  binary: boolean;
+  big: boolean;
+  crlf: boolean;
 }
 
 export type ChangeKind = 'worktree' | 'index' | 'head' | 'refs' | 'op';

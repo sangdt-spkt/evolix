@@ -5,6 +5,7 @@ mod branch;
 mod commit;
 mod diff;
 mod log;
+mod op;
 mod remote;
 mod repo;
 mod status;
@@ -38,10 +39,16 @@ pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static
         log::commit_info,
         commit::commit_create,
         commit::commit_head_message,
-        commit::commit_cherry_pick,
-        commit::commit_revert,
         commit::commit_reset,
         commit::commit_checkout,
+        op::op_merge,
+        op::op_rebase,
+        op::op_cherry_pick,
+        op::op_revert,
+        op::op_act,
+        op::conflict_load,
+        op::conflict_save,
+        op::conflict_take,
         remote::net_run,
         remote::net_cancel,
     ]

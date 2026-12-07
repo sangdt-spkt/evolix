@@ -1,0 +1,196 @@
+/* ── Operation banner ── */
+.banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--bar-h);
+  padding: 0 12px;
+  background: var(--conflict-bg);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.icon {
+  display: flex;
+  color: var(--conflict);
+}
+.what {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-2);
+}
+.what b {
+  color: var(--text);
+  font-weight: 600;
+}
+.step {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.left {
+  color: var(--conflict);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.ok {
+  color: var(--add);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* ── Take a whole side ── */
+.takeBtns {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.btnOurs {
+  border-color: var(--ours) !important;
+  color: var(--ours) !important;
+}
+.btnTheirs {
+  border-color: var(--theirs) !important;
+  color: var(--theirs) !important;
+}
+
+/* ── 3 panes ── */
+.panes {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mid {
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+.label {
+  flex: none;
+  padding: 4px 12px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ours {
+  color: var(--ours);
+  box-shadow: inset 0 -2px 0 var(--ours);
+}
+.theirs {
+  color: var(--theirs);
+  box-shadow: inset 0 -2px 0 var(--theirs);
+}
+.ed {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* CodeMirror decorations (classes set in regions.ts) */
+.panes :global(.cm-m-ours) {
+  background: var(--ours-bg);
+}
+.panes :global(.cm-m-theirs) {
+  background: var(--theirs-bg);
+}
+.panes :global(.cm-m-both) {
+  background: var(--add-bg);
+}
+.panes :global(.cm-m-oursC) {
+  background: var(--ours-bg);
+  box-shadow: inset 3px 0 0 var(--ours);
+}
+.panes :global(.cm-m-theirsC) {
+  background: var(--theirs-bg);
+  box-shadow: inset 3px 0 0 var(--theirs);
+}
+.panes :global(.cm-m-conflict) {
+  background: var(--conflict-bg);
+  box-shadow: inset 3px 0 0 var(--conflict);
+}
+.panes :global(.cm-m-done) {
+  background: var(--add-bg);
+  box-shadow: inset 3px 0 0 var(--add);
+}
+.panes :global(.cm-m-gap) {
+  height: 2px;
+}
+.panes :global(.cm-m-gap.cm-m-ours),
+.panes :global(.cm-m-gap.cm-m-oursC) {
+  background: var(--ours);
+}
+.panes :global(.cm-m-gap.cm-m-theirs),
+.panes :global(.cm-m-gap.cm-m-theirsC) {
+  background: var(--theirs);
+}
+.panes :global(.cm-m-gap.cm-m-both) {
+  background: var(--add);
+}
+.panes :global(.cm-m-bar) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  color: var(--conflict);
+  background: var(--conflict-bg);
+  border-top: 1px solid var(--border);
+}
+.panes :global(.cm-m-barDone) {
+  color: var(--add);
+  background: var(--add-bg);
+}
+.panes :global(.cm-m-bar span) {
+  font-weight: 600;
+  margin-right: 4px;
+}
+.panes :global(.cm-m-bar button) {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.panes :global(.cm-m-bar button:hover) {
+  border-color: var(--accent);
+}
+/* Side panes: one bar per change, Accept / Remove. */
+.panes :global(.cm-m-sideBar) {
+  color: var(--muted);
+  background: var(--surface-2);
+}
+.panes :global(.cm-m-sideBar.cm-m-side-open) {
+  color: var(--conflict);
+  background: var(--conflict-bg);
+}
+.panes :global(.cm-m-sideBar.cm-m-side-used) {
+  color: var(--add);
+}
+.panes :global(.cm-m-off) {
+  opacity: 0.45;
+  text-decoration: line-through;
+  text-decoration-color: var(--muted);
+}
+.panes :global(.cm-m-gap.cm-m-off) {
+  background: var(--muted);
+  text-decoration: none;
+}
+.panes :global(.cm-m-bar .cm-m-btnOurs) {
+  color: var(--ours);
+}
+.panes :global(.cm-m-bar .cm-m-btnTheirs) {
+  color: var(--theirs);
+}

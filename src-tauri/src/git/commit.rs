@@ -1,4 +1,4 @@
-//! Create commits and act on existing ones (cherry-pick, revert, reset).
+//! Create commits, reset, detached checkout. Cherry-pick / revert live in `op`.
 
 use super::cli::Git;
 use crate::error::{AppError, Result};
@@ -38,32 +38,6 @@ pub fn head_message(git: &Git) -> Result<Option<String>> {
         return Ok(None);
     }
     git.text_opt(&["log", "-1", "--format=%B", "HEAD"])
-}
-
-/// Mainline option for merge commits (pick/revert relative to the first parent).
-fn mainline(git: &Git, oid: &str) -> Result<bool> {
-    let parents = git
-        .text_opt(&["rev-list", "--parents", "-n", "1", oid])?
-        .unwrap_or_default();
-    Ok(parents.split_whitespace().count() > 2)
-}
-
-pub fn cherry_pick(git: &Git, oid: &str) -> Result<()> {
-    let mut args = vec!["cherry-pick"];
-    if mainline(git, oid)? {
-        args.extend(["-m", "1"]);
-    }
-    args.push(oid);
-    git.run(&args).map(drop)
-}
-
-pub fn revert(git: &Git, oid: &str) -> Result<()> {
-    let mut args = vec!["revert", "--no-edit"];
-    if mainline(git, oid)? {
-        args.extend(["-m", "1"]);
-    }
-    args.push(oid);
-    git.run(&args).map(drop)
 }
 
 pub fn reset(git: &Git, oid: &str, mode: ResetMode) -> Result<()> {
@@ -124,7 +98,7 @@ mod tests {
         fs::write(dir.path().join("a"), "2\n").unwrap();
         git.run(&["commit", "-q", "-am", "second"]).unwrap();
         let second = git.text_opt(&["rev-parse", "HEAD"]).unwrap().unwrap();
-        revert(&git, &second).unwrap();
+        crate::git::op::revert(&git, &second).unwrap();
         assert_eq!(fs::read_to_string(dir.path().join("a")).unwrap(), "1\n");
 
         reset(&git, &second, ResetMode::Hard).unwrap();

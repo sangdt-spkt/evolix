@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use super::OpState;
+
 /// Which list a change belongs to. A file can be in both `Staged` and `Unstaged`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -38,6 +40,8 @@ pub struct Status {
     pub unstaged: Vec<Change>,
     pub untracked: Vec<Change>,
     pub conflicts: Vec<Change>,
+    /// Merge / rebase / cherry-pick / revert in progress.
+    pub op: Option<OpState>,
     /// Time git took, for the status bar.
     pub ms: u64,
 }

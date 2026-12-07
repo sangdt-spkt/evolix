@@ -28,22 +28,6 @@ pub async fn commit_head_message(
 }
 
 #[tauri::command]
-pub async fn commit_cherry_pick(
-    state: State<'_, AppState>,
-    repo_id: u32,
-    oid: String,
-) -> Result<()> {
-    let git = state.get(repo_id)?.git.clone();
-    blocking(move || commit::cherry_pick(&git, &oid)).await
-}
-
-#[tauri::command]
-pub async fn commit_revert(state: State<'_, AppState>, repo_id: u32, oid: String) -> Result<()> {
-    let git = state.get(repo_id)?.git.clone();
-    blocking(move || commit::revert(&git, &oid)).await
-}
-
-#[tauri::command]
 pub async fn commit_reset(
     state: State<'_, AppState>,
     repo_id: u32,
