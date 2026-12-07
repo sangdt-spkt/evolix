@@ -3,8 +3,9 @@
 Desktop git client, cross-platform (Linux, macOS, Windows). Goals: fast and light on large repos and large diffs, clean UI, easy-to-maintain modular code.
 
 Docs (read before working on a phase):
-- `docs/plan.md` — phases, scope, status. **Phases 0 → 6 done; Phase 7 (polish) in progress — 7a–7b done, 7c in review, then 7d.**
+- `docs/plan.md` — phases, scope, status. **Phases 0 → 6 done; Phase 7 (polish) in progress — 7a–7c done, 7d (release + updates) in review.**
 - `docs/architecture.md` — stack, module layout, IPC contract, performance rules.
+- `docs/release.md` — release workflow, updater key, unsigned builds.
 - `docs/design.md` — UI layout, design tokens, screens. Visual mockups: Design canvas (link in `docs/design.md`).
 
 ## Stack
@@ -28,7 +29,8 @@ Frontend-only commands (`npm run check`, `npm run build`, `npx vite`) also work 
 
 ## Commands
 - `npm run tauri dev` — run the app in dev
-- `npm run tauri build` — release bundle
+- `npm run tauri build` — release bundle (local: no updater artifacts)
+- `scripts/version.sh X.Y.Z` — bump the version everywhere; tag `vX.Y.Z` triggers `.github/workflows/release.yml`
 - `npm run check` — typecheck frontend
 - `cargo fmt --manifest-path src-tauri/Cargo.toml` (works on host)
 - `cargo test --manifest-path src-tauri/Cargo.toml` — Rust tests (container)

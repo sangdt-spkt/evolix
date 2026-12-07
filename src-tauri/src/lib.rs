@@ -21,6 +21,7 @@ pub fn askpass_helper() -> Option<i32> {
 }
 
 pub fn run() {
+    let started = std::time::Instant::now();
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -31,8 +32,19 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
+        .on_page_load(move |_, page| match page.event() {
+            tauri::webview::PageLoadEvent::Started => {
+                tracing::debug!("page load started {:?} after start", started.elapsed())
+            }
+            tauri::webview::PageLoadEvent::Finished => {
+                tracing::info!("page loaded {:?} after start", started.elapsed())
+            }
+        })
         .manage(AppState::default())
-        .setup(|app| {
+        .setup(move |app| {
+            tracing::debug!("setup {:?} after start", started.elapsed());
             let handle = app.handle().clone();
             let ask = askpass::serve(move |a| {
                 let _ = handle.emit(askpass::EVENT, a);

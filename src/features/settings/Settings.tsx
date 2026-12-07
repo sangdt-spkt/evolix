@@ -2,6 +2,7 @@ import { For, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { keyLabel } from '../../stores/commands';
 import { paletteStore } from '../../stores/palette';
 import { setSettingsOpen, settingsOpen, setUi, ui } from '../../stores/ui';
+import { updateStore } from '../../stores/update';
 import { Button } from '../../ui/Button';
 import css from './settings.module.css';
 
@@ -104,6 +105,24 @@ function Box() {
               spellcheck={false}
               onChange={(e) => setUi('termShell', e.currentTarget.value.trim())}
             />
+          </Field>
+
+          <h3>Updates</h3>
+          <Field label={`Evolix ${updateStore.version()}`} hint="New versions come from GitHub Releases.">
+            <Button
+              kind="ghost"
+              disabled={updateStore.phase() !== 'idle'}
+              onClick={() => void updateStore.checkNow(true)}
+            >
+              {updateStore.phase() === 'checking'
+                ? 'Checking…'
+                : updateStore.phase() === 'downloading'
+                  ? `Downloading${updateStore.pct() === null ? '…' : ` ${updateStore.pct()}%`}`
+                  : 'Check for updates'}
+            </Button>
+          </Field>
+          <Field label="Check at startup">
+            <Seg label="Check at startup" value={ui.autoUpdate} options={[[true, 'On'], [false, 'Off']]} set={(v) => setUi('autoUpdate', v)} />
           </Field>
         </div>
         <footer class={css.foot}>

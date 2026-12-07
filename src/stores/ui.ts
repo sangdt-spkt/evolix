@@ -37,6 +37,7 @@ export const [ui, setUi] = createRoot(() =>
     codeFs: 12.5, // code font size (diff, editor, resolver), px
     termFs: 13, // terminal font size, px
     termShell: '', // custom shell command; empty = system default
+    autoUpdate: true, // check GitHub Releases at startup (release builds)
   }),
 );
 

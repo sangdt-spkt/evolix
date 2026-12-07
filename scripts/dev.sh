@@ -23,6 +23,8 @@ command -v xhost >/dev/null && { xhost +local: >/dev/null || true; }
 if [[ "${1:-}" == "shell" ]]; then set -- bash; fi
 if [[ $# -eq 0 ]]; then set -- bash -lc "npm install && npm run tauri dev"; fi
 
+# dbus-run-session: a session bus inside the container. Without one, GTK /
+# WebKit wait on D-Bus timeouts and the window takes ~6 s instead of < 1 s.
 # $HOME is mounted at the same path so repos opened in the app resolve to
 # real host paths. Cargo registry + target live in volumes (faster, no clutter).
 tty=-i; [[ -t 0 && -t 1 ]] && tty=-it
@@ -40,4 +42,4 @@ exec docker run --rm $tty \
   -v evolix-target:/cache/target \
   --device /dev/dri \
   -w "$root" \
-  "$img" "$@"
+  "$img" dbus-run-session -- "$@"

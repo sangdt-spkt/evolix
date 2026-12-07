@@ -5,6 +5,7 @@ import { paletteStore } from '../../stores/palette';
 import { repoStore } from '../../stores/repo';
 import { statusStore } from '../../stores/status';
 import { termStore } from '../../stores/term';
+import { updateStore } from '../../stores/update';
 import { setSettingsOpen, setUi, setView, toggleSidebar, toggleTheme, ui } from '../../stores/ui';
 import { confirm } from '../../ui/Dialog';
 
@@ -23,6 +24,7 @@ register([
   { id: 'view.changes', title: 'Show changes', key: 'Mod+1', when: hasRepo, run: () => setView('changes') },
   { id: 'view.history', title: 'Show history', key: 'Mod+2', when: hasRepo, run: () => setView('history') },
   { id: 'view.theme', title: 'Toggle light / dark theme', run: toggleTheme },
+  { id: 'app.update', title: 'Check for updates', run: () => void updateStore.checkNow(true) },
   { id: 'term.toggle', title: 'Toggle terminal', key: 'Mod+`', when: hasRepo, run: termStore.toggle },
   { id: 'term.new', title: 'New terminal', key: 'Mod+Shift+`', when: hasRepo, run: () => termStore.add() },
   {

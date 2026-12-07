@@ -11,6 +11,7 @@ import { inTauri } from './ipc/core';
 import { repoStore } from './stores/repo';
 import { startAskpass } from './stores/askpass';
 import { startSync } from './stores/sync';
+import { updateStore } from './stores/update';
 import { codeLineH, ui } from './stores/ui';
 import { DialogHost } from './ui/Dialog';
 import { MenuHost } from './ui/Menu';
@@ -38,6 +39,7 @@ export function App() {
       return;
     }
     startAskpass();
+    void updateStore.start();
     stopSync = await startSync();
     await repoStore.loadRecent();
     // Reopen the last repository, like most editors do.

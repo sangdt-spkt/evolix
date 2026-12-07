@@ -126,6 +126,8 @@ src/
 | `term_resize` | `id, cols, rows` | `()` |
 | `term_close` | `id` | `()` — kills the shell; `onExit` still fires |
 
+Updates: `src/stores/update.ts` (`@tauri-apps/plugin-updater` `check` / `downloadAndInstall`, `plugin-process` `relaunch`); release flow in `docs/release.md`.
+
 Events: `askpass://ask { id, kind: text|secret|confirm|info, prompt, tag }` / `askpass://closed ids[]` (`src/stores/askpass.ts` → `ui/Dialog` prompt/confirm). `repo://changed { repoId, kinds: (worktree|index|head|refs|op)[] }` from the watcher, routed by `src/stores/sync.ts`: status on worktree/index/head/op, HEAD + branches + history (if visible, else marked stale) on head/refs, file tree on worktree (sidebar open).
 
 ## Performance rules

@@ -34,5 +34,16 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ4QjIwMzlEMDIyNjkzRDYKUldUV2t5WUNuUU95MkN2WE1xWUVPOGM1emx1Z09RbkJ2K1kzQlpNUmR1UFc2NHM5WFZ6MnRXS2QK",
+      "endpoints": [
+        "https://github.com/sangdt-spkt/evolix/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }
