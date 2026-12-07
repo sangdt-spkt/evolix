@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::{Arc, OnceLock};
 
+use crate::askpass;
 use crate::error::{AppError, Result};
 
 /// Runs `git` in a fixed working directory.
@@ -83,8 +84,10 @@ impl Git {
     }
 
     /// Start without waiting; stdout is discarded, stderr is piped (progress).
-    pub fn spawn(&self, args: &[&str]) -> Result<Child> {
+    /// `tag` marks credential prompts from this process (see `askpass`).
+    pub fn spawn(&self, args: &[&str], tag: u32) -> Result<Child> {
         command(&self.root, args)
+            .env(askpass::TAG_VAR, tag.to_string())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
@@ -122,7 +125,9 @@ fn command(dir: &Path, args: &[&str]) -> Command {
         .env("GIT_OPTIONAL_LOCKS", "0")
         // No terminal to edit in: `:` makes git keep the prepared message
         // (merge/rebase/cherry-pick --continue).
-        .env("GIT_EDITOR", ":");
+        .env("GIT_EDITOR", ":")
+        // Credential prompts go to an app dialog.
+        .envs(askpass::env().iter().map(|(k, v)| (k, v)));
 
     #[cfg(windows)]
     {

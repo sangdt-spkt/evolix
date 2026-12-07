@@ -3,7 +3,7 @@
 Desktop git client, cross-platform (Linux, macOS, Windows). Goals: fast and light on large repos and large diffs, clean UI, easy-to-maintain modular code.
 
 Docs (read before working on a phase):
-- `docs/plan.md` — phases, scope, status. **Phases 0 → 6 done; Phase 7 (polish) in progress — 7a done, 7b in review, then 7c–7d.**
+- `docs/plan.md` — phases, scope, status. **Phases 0 → 6 done; Phase 7 (polish) in progress — 7a–7b done, 7c in review, then 7d.**
 - `docs/architecture.md` — stack, module layout, IPC contract, performance rules.
 - `docs/design.md` — UI layout, design tokens, screens. Visual mockups: Design canvas (link in `docs/design.md`).
 
@@ -50,7 +50,8 @@ Frontend-only commands (`npm run check`, `npm run build`, `npx vite`) also work 
   - Child rows get their data as props, not by indexing a global store (the store may already hold the next file while old rows unmount).
 - Commands & shortcuts: add them to the registry (`register([...])` in the feature's `commands.ts`, imported by its main component) — never a new `keydown` listener for an app shortcut. Keys use `Mod` for Ctrl/Cmd.
 - Keyboard: global shortcuts must skip events from the terminal (`fromTerminal(e)` in `ui/keys.ts`) — the shell owns Ctrl+B, Ctrl+O, Alt+arrows, …; only Ctrl+` is the app's.
-- Overlays: use `openMenu`, `prompt`/`confirm`, `notify`/`notifyError`/`attempt` — never ad-hoc popups or `alert()`.
+- Overlays: use `openMenu`, `prompt`/`confirm` (queued; `secret`, `signal` to close), `notify`/`notifyError`/`attempt` — never ad-hoc popups or `alert()`.
+- Git never prompts on a terminal: every git process gets the askpass env (`askpass::env()` in `git/cli.rs`); keep `GIT_TERMINAL_PROMPT=0`.
 - Heavy views (CodeMirror) are `lazy()`-loaded so startup stays small.
 - Global stores live in `src/stores/` and are created with `createRoot`; persisted UI state goes through `stores/persist.ts`.
 - No new dependency without a reason noted in the PR/commit.

@@ -1,6 +1,7 @@
 //! Tauri commands: thin wrappers that validate input, call a domain module
 //! and map errors. No git or business logic lives here.
 
+mod askpass;
 mod branch;
 mod commit;
 mod diff;
@@ -51,6 +52,7 @@ pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static
         op::conflict_load,
         op::conflict_save,
         op::conflict_take,
+        askpass::askpass_reply,
         remote::net_run,
         remote::net_cancel,
         term::term_open,

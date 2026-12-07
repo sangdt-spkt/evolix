@@ -9,6 +9,7 @@ import { Welcome } from './features/shell/Welcome';
 import { Workspace } from './features/shell/Workspace';
 import { inTauri } from './ipc/core';
 import { repoStore } from './stores/repo';
+import { startAskpass } from './stores/askpass';
 import { startSync } from './stores/sync';
 import { codeLineH, ui } from './stores/ui';
 import { DialogHost } from './ui/Dialog';
@@ -36,6 +37,7 @@ export function App() {
       repoStore.setErr('Running outside Tauri: git commands are unavailable.');
       return;
     }
+    startAskpass();
     stopSync = await startSync();
     await repoStore.loadRecent();
     // Reopen the last repository, like most editors do.

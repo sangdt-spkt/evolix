@@ -50,6 +50,7 @@ src-tauri/src/
     rules.rs         git ignore rules (nested `.gitignore`, `info/exclude`, global) + path → kind
   bench.rs           (test only) timings on a large repo, see `scripts/bench-repo.sh`
   find.rs            quick open: `git ls-files` (tracked + untracked, not ignored) + nucleo fuzzy match → top N with UTF-16 hit offsets
+  askpass.rs         credential prompts: app binary = GIT_ASKPASS/SSH_ASKPASS helper (`main` → `askpass::helper()`), loopback socket + token, `askpass://ask` / `askpass://closed` events
   term.rs            PTY per terminal tab (portable-pty): user's shell ($SHELL login / PowerShell) at the repo root,
                      reader thread → raw bytes, wait thread → drop PTY, drain, exit code; write / resize / kill
   cache/mod.rs       LRU (blob, diff) keyed by oid pair
@@ -117,14 +118,15 @@ src/
 | `conflict_save` | `repoId, path, text` | `()` — write + `git add` |
 | `conflict_take` | `repoId, paths[], side: ours\|theirs` | `()` |
 | `net_run` | `repoId, op: { kind: fetch } \| { kind: pull, rebase } \| { kind: push, force }, onProgress: Channel<Progress { phase, pct? }>` | `()` — one job per repo; push without upstream adds `-u <origin\|only remote> <branch>` |
-| `net_cancel` | `repoId` | `()` — kills the running job (`canceled` error) |
+| `net_cancel` | `repoId` | `()` — kills the running job (`canceled` error); its open credential prompts are cancelled |
+| `askpass_reply` | `id, value: string \| null` | `()` — answers a credential prompt (`null` = cancel) |
 | `files_find` | `repoId, query, limit, fresh` | `FileHit[]` (`path`, `hits` UTF-16 offsets) — `fresh` re-lists the files |
 | `term_open` | `repoId?, shell?, cols, rows, onData: Channel<ArrayBuffer>, onExit: Channel<number \| null>` | `u32` PTY id — shell at the repo root (home if none); output streams as raw bytes |
 | `term_write` | `id, data` | `()` — keyboard input / paste |
 | `term_resize` | `id, cols, rows` | `()` |
 | `term_close` | `id` | `()` — kills the shell; `onExit` still fires |
 
-Events: `repo://changed { repoId, kinds: (worktree|index|head|refs|op)[] }` from the watcher, routed by `src/stores/sync.ts`: status on worktree/index/head/op, HEAD + branches + history (if visible, else marked stale) on head/refs, file tree on worktree (sidebar open).
+Events: `askpass://ask { id, kind: text|secret|confirm|info, prompt, tag }` / `askpass://closed ids[]` (`src/stores/askpass.ts` → `ui/Dialog` prompt/confirm). `repo://changed { repoId, kinds: (worktree|index|head|refs|op)[] }` from the watcher, routed by `src/stores/sync.ts`: status on worktree/index/head/op, HEAD + branches + history (if visible, else marked stale) on head/refs, file tree on worktree (sidebar open).
 
 ## Performance rules
 1. **Status**: `git status --porcelain=v2 -z --untracked-files=all` (honors fsmonitor/untracked cache). Parsed in Rust, returned whole (1.3k rows in one message is cheap — see plan 7b numbers); stream only if a real repo shows a need.

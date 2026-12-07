@@ -1,3 +1,4 @@
+mod askpass;
 #[cfg(test)]
 mod bench;
 mod cmd;
@@ -12,6 +13,12 @@ mod term;
 mod watch;
 
 use state::AppState;
+use tauri::{Emitter, Manager};
+
+/// Askpass helper mode (see `askpass.rs`); `None` in a normal launch.
+pub fn askpass_helper() -> Option<i32> {
+    askpass::helper()
+}
 
 pub fn run() {
     tracing_subscriber::fmt()
@@ -25,6 +32,14 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(AppState::default())
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let ask = askpass::serve(move |a| {
+                let _ = handle.emit(askpass::EVENT, a);
+            })?;
+            app.manage(ask);
+            Ok(())
+        })
         .invoke_handler(cmd::handlers())
         .run(tauri::generate_context!())
         .expect("failed to run Evolix");

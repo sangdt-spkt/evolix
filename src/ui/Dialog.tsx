@@ -7,6 +7,8 @@ interface Ask {
   msg?: string;
   /** Present = show a text input with this initial value. */
   value?: string;
+  /** Hidden input (password, passphrase). */
+  secret?: boolean;
   /** Optional checkbox, e.g. "Switch to the new branch". */
   check?: { label: string; value: boolean };
   ok: string;
@@ -14,36 +16,82 @@ interface Ask {
   done: (res: { ok: boolean; value: string; checked: boolean }) => void;
 }
 
-const dlg = createRoot(() => createSignal<Ask | null>(null));
+/** Open dialogs, first shown; later ones wait their turn. */
+const [queue, setQueue] = createRoot(() => createSignal<Ask[]>([]));
+
+/** Queue a dialog; aborting `signal` closes it as cancelled. */
+function open(d: Ask, signal?: AbortSignal) {
+  const close = () => {
+    setQueue((q) => q.filter((x) => x !== d));
+    d.done({ ok: false, value: '', checked: false });
+  };
+  if (signal?.aborted) return close();
+  signal?.addEventListener('abort', close, { once: true });
+  const done = d.done;
+  d.done = (r) => {
+    signal?.removeEventListener('abort', close);
+    done(r);
+  };
+  setQueue((q) => [...q, d]);
+}
+
+interface PromptOpts {
+  title: string;
+  msg?: string;
+  value?: string;
+  ok?: string;
+  check?: Ask['check'];
+  /** Hidden input; the value is returned as typed, even empty. */
+  secret?: boolean;
+  signal?: AbortSignal;
+}
 
 /** Ask for a text value. Resolves to null when cancelled. */
-export function prompt(opts: { title: string; value?: string; ok?: string; check?: Ask['check'] }) {
+export function prompt(opts: PromptOpts) {
   return new Promise<{ value: string; checked: boolean } | null>((resolve) =>
-    dlg[1]({
-      title: opts.title,
-      value: opts.value ?? '',
-      check: opts.check,
-      ok: opts.ok ?? 'OK',
-      done: (r) => resolve(r.ok && r.value.trim() ? { value: r.value.trim(), checked: r.checked } : null),
-    }),
+    open(
+      {
+        title: opts.title,
+        msg: opts.msg,
+        value: opts.value ?? '',
+        secret: opts.secret,
+        check: opts.check,
+        ok: opts.ok ?? 'OK',
+        done: (r) => {
+          const value = opts.secret ? r.value : r.value.trim();
+          resolve(r.ok && (value || opts.secret) ? { value, checked: r.checked } : null);
+        },
+      },
+      opts.signal,
+    ),
   );
 }
 
 /** Yes/no question. */
-export function confirm(opts: { title: string; msg?: string; ok?: string; danger?: boolean; check?: Ask['check'] }) {
+export function confirm(opts: {
+  title: string;
+  msg?: string;
+  ok?: string;
+  danger?: boolean;
+  check?: Ask['check'];
+  signal?: AbortSignal;
+}) {
   return new Promise<{ checked: boolean } | null>((resolve) =>
-    dlg[1]({
-      ...opts,
-      ok: opts.ok ?? 'OK',
-      done: (r) => resolve(r.ok ? { checked: r.checked } : null),
-    }),
+    open(
+      {
+        ...opts,
+        ok: opts.ok ?? 'OK',
+        done: (r) => resolve(r.ok ? { checked: r.checked } : null),
+      },
+      opts.signal,
+    ),
   );
 }
 
 /** Mount once at the app root. */
 export function DialogHost() {
   return (
-    <Show when={dlg[0]()} keyed>
+    <Show when={queue()[0]} keyed>
       {(d) => <DialogBox d={d} />}
     </Show>
   );
@@ -56,7 +104,7 @@ function DialogBox(props: { d: Ask }) {
   let okBtn: HTMLButtonElement | undefined;
 
   const finish = (ok: boolean) => {
-    dlg[1](null);
+    setQueue((q) => q.filter((x) => x !== props.d));
     props.d.done({ ok, value: value(), checked: checked() });
   };
 
@@ -81,6 +129,8 @@ function DialogBox(props: { d: Ask }) {
           <input
             ref={input}
             class={css.input}
+            type={props.d.secret ? 'password' : 'text'}
+            autocomplete="off"
             value={value()}
             onInput={(e) => setValue(e.currentTarget.value)}
             spellcheck={false}

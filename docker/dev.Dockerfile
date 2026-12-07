@@ -12,7 +12,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/opt/cargo/bin:$PATH
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      build-essential pkg-config curl wget file ca-certificates git sudo \
+      build-essential pkg-config curl wget file ca-certificates git openssh-client sudo \
       libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
       libayatana-appindicator3-dev librsvg2-dev \
       fonts-dejavu-core fonts-noto-core dbus-x11 libgl1 \

@@ -92,9 +92,16 @@ fn default_remote(git: &Git) -> Result<String> {
 }
 
 /// Run `args`, calling `on` for each progress update. Blocks until done.
-pub fn run(git: &Git, args: &[String], job: &Arc<Job>, on: impl Fn(Progress)) -> Result<()> {
+/// `tag` (the repo id) ties credential prompts to this job.
+pub fn run(
+    git: &Git,
+    args: &[String],
+    tag: u32,
+    job: &Arc<Job>,
+    on: impl Fn(Progress),
+) -> Result<()> {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let mut child = git.spawn(&args)?;
+    let mut child = git.spawn(&args, tag)?;
     let mut stderr = child.stderr.take().expect("piped stderr");
     *job.child.lock().expect("job lock") = Some(child);
     if job.canceled.load(Ordering::SeqCst) {
@@ -208,13 +215,13 @@ mod tests {
         // No upstream yet: push sets it.
         let push = args(&ga, NetOp::Push { force: false }).unwrap();
         assert_eq!(push, ["push", "--progress", "-u", "origin", "main"]);
-        run(&ga, &push, &job, |_| {}).unwrap();
+        run(&ga, &push, 0, &job, |_| {}).unwrap();
         assert_eq!(
             args(&ga, NetOp::Push { force: true }).unwrap(),
             ["push", "--progress", "--force-with-lease"]
         );
 
-        run(&gb, &args(&gb, NetOp::Fetch).unwrap(), &job, |_| {}).unwrap();
+        run(&gb, &args(&gb, NetOp::Fetch).unwrap(), 0, &job, |_| {}).unwrap();
         gb.run(&["checkout", "-q", "-B", "main", "--track", "origin/main"])
             .unwrap();
         fs::write(a.join("f"), "2\n").unwrap();
@@ -222,6 +229,7 @@ mod tests {
         run(
             &ga,
             &args(&ga, NetOp::Push { force: false }).unwrap(),
+            0,
             &job,
             |_| {},
         )
@@ -229,6 +237,7 @@ mod tests {
         run(
             &gb,
             &args(&gb, NetOp::Pull { rebase: false }).unwrap(),
+            0,
             &job,
             |_| {},
         )
@@ -237,7 +246,7 @@ mod tests {
 
         // Failure carries git's message.
         let bad = vec!["fetch".to_string(), "no-such-remote".to_string()];
-        let err = run(&gb, &bad, &job, |_| {}).unwrap_err().to_string();
+        let err = run(&gb, &bad, 0, &job, |_| {}).unwrap_err().to_string();
         assert!(err.contains("no-such-remote"), "{err}");
     }
 }
