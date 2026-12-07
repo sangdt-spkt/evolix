@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod bench;
 mod cmd;
 mod diff;
 mod error;

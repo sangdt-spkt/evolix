@@ -72,6 +72,16 @@ impl Git {
         }
     }
 
+    /// Start with stdout piped for reading as it comes (stderr discarded).
+    pub fn stream(&self, args: &[&str]) -> Result<Child> {
+        command(&self.root, args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(spawn_err)
+    }
+
     /// Start without waiting; stdout is discarded, stderr is piped (progress).
     pub fn spawn(&self, args: &[&str]) -> Result<Child> {
         command(&self.root, args)

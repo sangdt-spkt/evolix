@@ -26,7 +26,7 @@ Verified: clippy clean, 12 Rust tests pass (2026-12-04). Pending: manual check i
 ## Phase 2 — Working changes ◐
 Code done: `git status --porcelain=v2 --branch -z` parser (renames, conflicts, paths with spaces), groups Conflicts / Staged / Unstaged / Untracked in one virtualized list, list ⇄ tree mode (compressed dirs), stage / unstage / discard per file, multi-select (Ctrl/Shift), per group, context menu, keyboard (↑↓, Space stage toggle, Delete discard, Enter open), literal pathspecs via stdin (no glob surprises, no arg-length limit), unstage on unborn branch, file watcher (notify, 150 ms debounce, .gitignore-aware, classifies worktree / index / head / refs / op) driving status, branch and tree refresh, refresh on focus, status counts + timing in the status bar.
 Verified: clippy clean, 17 Rust tests pass. Pending: manual check in the app.
-Known limits: watcher ignores nested .gitignore files and still registers inotify watches inside ignored dirs (e.g. node_modules) — revisit in Phase 7 benchmarks; status is returned whole, not streamed.
+Known limits: status is returned whole, not streamed (fine at 1k+ rows, see 7b). Watcher limits fixed in 7b.
 
 - Changes panel: groups **Staged / Unstaged / Untracked**, virtual list, counts.
 - Actions: stage / unstage / discard per file, per group, multi-select.
@@ -34,11 +34,11 @@ Known limits: watcher ignores nested .gitignore files and still registers inotif
 - Toggle list ⇄ tree view of changes.
 
 ## Phase 3 — Diff ◐
-Code done: Rust diff engine (imara-diff 0.1 histogram on byte lines, terminators kept), hunks with configurable context (3 / whole file), ignore-whitespace, word-level ranges (UTF-16 offsets), missing-final-newline marker, sides per area (HEAD↔index, index↔worktree, ∅↔untracked, ours↔worktree for conflicts), binary / too-large (32 MB) / big-file (no highlight) states, hunk stage / unstage / discard via a generated one-hunk patch + `git apply --recount` (context taken from the side being patched). Frontend: custom virtualized diff view — Unified (no wrap, horizontal scroll) and Split (aligned pairs, filler rows, wrapping with measured rows), syntax highlight of hunk text only (Lezer `classHighlighter`), word marks, hunk header actions, prev/next hunk (Alt+↑/↓), Stage/Unstage file, auto-reload on status change, lazy chunk (13 KB).
+Code done: Rust diff engine (imara-diff 0.1 histogram (Myers above 20k lines, see 7b) on byte lines, terminators kept), hunks with configurable context (3 / whole file), ignore-whitespace, word-level ranges (UTF-16 offsets), missing-final-newline marker, sides per area (HEAD↔index, index↔worktree, ∅↔untracked, ours↔worktree for conflicts), binary / too-large (32 MB) / big-file (no highlight) states, hunk stage / unstage / discard via a generated one-hunk patch + `git apply --recount` (context taken from the side being patched). Frontend: custom virtualized diff view — Unified (no wrap, horizontal scroll) and Split (aligned pairs, filler rows, wrapping with measured rows), syntax highlight of hunk text only (Lezer `classHighlighter`), word marks, hunk header actions, prev/next hunk (Alt+↑/↓), Stage/Unstage file, auto-reload on status change, lazy chunk (13 KB).
 Verified: clippy clean, 26 Rust tests pass (incl. stage → unstage → discard hunk round-trip on a real repo). Pending: manual check in the app → **review checkpoint**.
 Known limits: diff compares raw bytes, so a file whose only difference is CRLF↔LF via `core.autocrlf` shows as fully changed; hunk actions are disabled for staged renames.
 
-- Rust diff engine (imara-diff, histogram), hunks + word-level ranges.
+- Rust diff engine (imara-diff, histogram / Myers for big files), hunks + word-level ranges.
 - **Unified** mode (1 panel): old lines red above, new lines green below.
 - **Split** mode (2 panels): left = before, right = after, synced scroll, aligned gaps.
 - Hunk navigation (prev/next), stage/unstage hunk, whitespace toggle, context lines setting.
@@ -55,7 +55,7 @@ Code done: commit box (amend prefills HEAD's message and restores the draft when
 Verified: clippy clean, 34 Rust tests pass (graph lanes, log paging/refs/renames/binary, commit/amend/sign-off/revert/reset, push/fetch/pull against a local bare remote, progress parsing). Pending: manual check in the app.
 Known limits:
 - Credentials: git runs with `GIT_TERMINAL_PROMPT=0`, so HTTPS needs a credential helper and SSH an agent (or unencrypted key); otherwise the error is shown. Use the terminal (Phase 6) for interactive auth. An askpass bridge is a Phase 7 item.
-- `--date-order` needs a full walk on repos without a commit-graph file (slow first page on huge repos): benchmark in Phase 7, consider `git commit-graph write` hint.
+- `--date-order` needs a full walk on repos without a commit-graph file; since 7b the app writes one in the background when the first page is slow.
 - Cherry-pick / revert conflicts leave the repo mid-operation: handled by Phase 5.
 
 ## Phase 5 — Merge / rebase / cherry-pick ✅
@@ -83,8 +83,20 @@ Known limits:
 
 ## Phase 7 — Polish ◐
 Split in steps, each reviewed in the app:
-- **7a ◐ Commands & settings** — command registry (`stores/commands.ts`: features register `{id, title, key, when, run}` on import; the palette lists them and `useShortcuts` binds their keys, skipping keys from the terminal except Ctrl+`, Ctrl+Shift+`, Ctrl+Shift+P). Palette: Ctrl+Shift+P commands (fuzzy, key hints), Ctrl+P go to file (`git ls-files` cached per repo, re-listed on open; nucleo fuzzy match in Rust, top 100 with highlighted hits; `>` switches to commands), pickers for second steps (checkout / merge / rebase a branch). Shortcuts: Mod+Shift+P, Mod+P, Mod+, settings, Mod+O, Mod+B, Mod+1 changes, Mod+2 history, Mod+` / Mod+Shift+` terminal. Settings (Ctrl+, or gear): theme, code font size (diff rows follow), diff layout / whitespace / whole file, pull mode, terminal font size and shell command. Resolver: selecting lines in Ours / Theirs shows "Insert N lines at result line L" (also Ctrl+Enter) — before the result cursor's line when the cursor is at its start, else after it.
-  Verified: 51 Rust tests (fuzzy ranking, limit, UTF-16 hit offsets, ls-files listing), typecheck/build, insert-lines placement headless. Pending: check in the app.
-- **7b ☐ Performance** — benchmark on a large repo (status, diff, log first page, RAM, startup); fix what the numbers show (watcher: nested `.gitignore`, no inotify watches in ignored dirs; status streaming; commit-graph hint).
+- **7a ✅ Commands & settings** — command registry (`stores/commands.ts`: features register `{id, title, key, when, run}` on import; the palette lists them and `useShortcuts` binds their keys, skipping keys from the terminal except Ctrl+`, Ctrl+Shift+`, Ctrl+Shift+P). Palette: Ctrl+Shift+P commands (fuzzy, key hints), Ctrl+P go to file (`git ls-files` cached per repo, re-listed on open; nucleo fuzzy match in Rust, top 100 with highlighted hits; `>` switches to commands), pickers for second steps (checkout / merge / rebase a branch). Shortcuts: Mod+Shift+P, Mod+P, Mod+, settings, Mod+O, Mod+B, Mod+1 changes, Mod+2 history, Mod+` / Mod+Shift+` terminal. Settings (Ctrl+, or gear): theme, code font size (diff rows follow), diff layout / whitespace / whole file, pull mode, terminal font size and shell command. Resolver: selecting lines in Ours / Theirs shows "Insert N lines at result line L" (also Ctrl+Enter) — before the result cursor's line when the cursor is at its start, else after it.
+  Verified: 51 Rust tests (fuzzy ranking, limit, UTF-16 hit offsets, ls-files listing), typecheck/build, insert-lines placement headless; checked in the app.
+- **7b ◐ Performance** — bench repo `scripts/bench-repo.sh` (100k files in 5.1k dirs, 30k commits with merges, 300 modified + 1000 untracked, a 200k-line file with 2k edits, 20k ignored dirs in `node_modules/`); harness `src-tauri/src/bench.rs` (see its header). Release build, warm cache:
+
+  | Step | Before | After |
+  |---|---|---|
+  | status (1.3k changes) | 185 ms | same (git itself ≈ 140–190 ms) |
+  | quick-open list / fuzzy query | 124 ms / 4 ms | same |
+  | log first page (400) | 143 ms | same; commit-graph written in the background when a first page takes > 250 ms (here: 143 → 19 ms with one) |
+  | log, scroll to row 20k | each page re-ran `git log -n skip+400` (≈ 210 ms/page deep down) | one `git log` kept open per repo: 49 pages in 92 ms |
+  | diff 200k lines, 2k hunks | 1 445 ms (histogram is O(lines × changes)) | 77 ms (Myers above 20k lines) |
+  | watcher (Linux) | recursive inotify: 25.3k watches incl. ignored dirs, root `.gitignore` only | 5.1k watches, set up off the open path in 178 ms; nested `.gitignore`, `info/exclude`, global excludes; new dirs picked up |
+
+  Not changed (numbers don't call for it): status streaming (1.3k rows is one small message), blob reads via one `cat-file` process per call (small-file diff 23 ms).
+  Verified: 55 Rust tests (nested ignore rules, watcher skips ignored dirs and follows new dirs, log cursor = fresh replay, commit-graph write once). Pending: check in the app; RAM / startup measured on the release build in 7d.
 - **7c ☐ Credentials** — askpass bridge: git asks for a username / password / passphrase through an app dialog.
 - **7d ☐ Packaging** — release workflow: AppImage + deb, dmg, msi; auto-update (needs a signing key and a release host).

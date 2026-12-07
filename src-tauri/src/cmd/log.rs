@@ -15,7 +15,14 @@ pub async fn log_page(
     all: bool,
 ) -> Result<LogPage> {
     let git = state.get(repo_id)?.git.clone();
-    blocking(move || log::page(&git, skip, limit.min(5000), all)).await
+    let mut cur = state.take_log(repo_id);
+    let (page, cur) = blocking(move || {
+        let page = log::page(&git, &mut cur, skip, limit.min(5000), all);
+        Ok((page, cur))
+    })
+    .await?;
+    state.set_log(repo_id, cur);
+    page
 }
 
 #[tauri::command]

@@ -1,6 +1,7 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use tauri::{AppHandle, Manager, State};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use super::blocking;
 use crate::error::{AppError, Result};
@@ -8,7 +9,17 @@ use crate::git::repo::{discover, head};
 use crate::model::{Head, RecentRepo, RepoInfo};
 use crate::recent;
 use crate::state::AppState;
-use crate::watch;
+use crate::watch::{self, Kind};
+
+/// Emitted when a watched repo changes on disk.
+const CHANGED: &str = "repo://changed";
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Changed {
+    repo_id: u32,
+    kinds: Vec<Kind>,
+}
 
 fn config_dir(app: &AppHandle) -> Result<PathBuf> {
     app.path()
@@ -26,7 +37,13 @@ pub async fn repo_open(
     let repo = state.open(root);
     if !state.is_watched(repo.id) {
         // Without a watcher the UI still works; it just won't auto-refresh.
-        match watch::start(app.clone(), repo.id, repo.root.clone()) {
+        let git = repo.git.clone();
+        let git_dir = blocking(move || git.dir().map(Path::to_owned)).await?;
+        let (app2, repo_id) = (app.clone(), repo.id);
+        let emit = move |kinds| {
+            let _ = app2.emit(CHANGED, Changed { repo_id, kinds });
+        };
+        match watch::start(repo.root.clone(), git_dir, emit) {
             Ok(w) => state.set_watch(repo.id, w),
             Err(e) => tracing::warn!("{e}"),
         }

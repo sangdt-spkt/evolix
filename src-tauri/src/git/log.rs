@@ -1,6 +1,10 @@
 //! Commit history (paged, with graph lanes) and single-commit details.
 
 use std::collections::HashMap;
+use std::io::{BufRead, BufReader};
+use std::path::PathBuf;
+use std::process::{Child, ChildStdout};
+use std::sync::Mutex;
 use std::time::Instant;
 
 use super::cli::Git;
@@ -12,9 +16,72 @@ const SEP: char = '\x1f';
 const END: char = '\x1e';
 const FORMAT: &str = "--format=%H%x1f%h%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%D%x1f%s%x1e";
 
-/// One page of history. Lanes depend on every earlier row, so the rows before
-/// `skip` are replayed (cheap: no IPC, no allocation kept).
-pub fn page(git: &Git, skip: usize, limit: usize, all: bool) -> Result<LogPage> {
+/// A running `git log` read page by page, with the graph lanes so far.
+/// Scrolling deeper costs only the new rows; a fresh cursor starts at row 0.
+pub struct Cursor {
+    all: bool,
+    child: Child,
+    out: BufReader<ChildStdout>,
+    lanes: Lanes,
+    /// Rows consumed so far.
+    next: usize,
+    buf: Vec<u8>,
+}
+
+impl Drop for Cursor {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+impl Cursor {
+    fn start(git: &Git, all: bool) -> Result<Self> {
+        let mut child = git.stream(&[
+            "log",
+            "--date-order",
+            "--decorate=full",
+            FORMAT,
+            if all { "--all" } else { "HEAD" },
+        ])?;
+        let out = BufReader::with_capacity(256 * 1024, child.stdout.take().expect("piped"));
+        Ok(Self {
+            all,
+            child,
+            out,
+            lanes: Lanes::default(),
+            next: 0,
+            buf: Vec::new(),
+        })
+    }
+
+    /// Next commit with its graph row, or `None` at the end.
+    fn read(&mut self) -> Result<Option<Commit>> {
+        loop {
+            self.buf.clear();
+            if self.out.read_until(END as u8, &mut self.buf)? == 0 {
+                return Ok(None);
+            }
+            let text = String::from_utf8_lossy(&self.buf);
+            let rec = text.trim_start_matches('\n').trim_end_matches(END);
+            if let Some(mut c) = parse(rec) {
+                c.graph = self.lanes.row(&c.oid, &c.parents);
+                self.next += 1;
+                return Ok(Some(c));
+            }
+        }
+    }
+}
+
+/// One page of history. Continues `cursor` when it ends exactly at `skip`,
+/// else starts a new `git log` (and skips `skip` rows: lanes need them).
+pub fn page(
+    git: &Git,
+    cursor: &mut Option<Cursor>,
+    skip: usize,
+    limit: usize,
+    all: bool,
+) -> Result<LogPage> {
     let started = Instant::now();
     if !all
         && git
@@ -22,42 +89,66 @@ pub fn page(git: &Git, skip: usize, limit: usize, all: bool) -> Result<LogPage> 
             .is_none()
     {
         // Unborn branch: nothing to show.
-        return Ok(LogPage {
-            commits: vec![],
-            more: false,
-            ms: 0,
-        });
+        *cursor = None;
+        return Ok(LogPage::default());
     }
-    let max = format!("--max-count={}", skip + limit + 1);
-    let mut args = vec!["log", "--date-order", "--decorate=full", FORMAT, &max];
-    args.push(if all { "--all" } else { "HEAD" });
-    let out = git.run(&args)?;
-    let text = String::from_utf8_lossy(&out);
-
-    let mut lanes = Lanes::default();
+    let reuse = skip > 0
+        && cursor
+            .as_ref()
+            .is_some_and(|c| c.all == all && c.next == skip);
+    if !reuse {
+        *cursor = None; // stop the old process first
+        let mut c = Cursor::start(git, all)?;
+        while c.next < skip && c.read()?.is_some() {}
+        *cursor = Some(c);
+    }
+    let cur = cursor.as_mut().expect("cursor set");
     let mut commits = Vec::with_capacity(limit);
-    let mut more = false;
-    for (i, rec) in text
-        .split(END)
-        .map(|r| r.trim_start_matches('\n'))
-        .filter(|r| !r.is_empty())
-        .enumerate()
-    {
-        if i >= skip + limit {
-            more = true;
-            break;
-        }
-        let Some(mut c) = parse(rec) else { continue };
-        c.graph = lanes.row(&c.oid, &c.parents);
-        if i >= skip {
-            commits.push(c);
+    while commits.len() < limit {
+        match cur.read()? {
+            Some(c) => commits.push(c),
+            None => break,
         }
     }
-    Ok(LogPage {
-        commits,
-        more,
-        ms: started.elapsed().as_millis() as u64,
-    })
+    let more = commits.len() == limit && !cur.out.fill_buf()?.is_empty();
+    if !more {
+        *cursor = None;
+    }
+    let ms = started.elapsed().as_millis() as u64;
+    if skip == 0 && ms > GRAPH_HINT_MS {
+        let _ = write_graph(git);
+    }
+    Ok(LogPage { commits, more, ms })
+}
+
+/// A first page slower than this suggests a big history without a
+/// commit-graph file; git's walk is many times faster with one.
+const GRAPH_HINT_MS: u64 = 250;
+
+/// Write `.git/objects/info/commit-graph` in the background, once per repo
+/// per session. It is a cache git itself maintains (`gc`, `maintenance`).
+fn write_graph(git: &Git) -> Option<std::thread::JoinHandle<()>> {
+    static DONE: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+    let dir = git.dir().ok()?;
+    let info = dir.join("objects/info");
+    if info.join("commit-graph").exists() || info.join("commit-graphs").exists() {
+        return None;
+    }
+    {
+        let mut done = DONE.lock().expect("graph lock");
+        if done.iter().any(|d| d == dir) {
+            return None;
+        }
+        done.push(dir.to_owned());
+    }
+    let git = git.clone();
+    Some(std::thread::spawn(move || {
+        let started = Instant::now();
+        match git.run(&["commit-graph", "write", "--reachable"]) {
+            Ok(_) => tracing::info!("commit-graph written in {:?}", started.elapsed()),
+            Err(e) => tracing::warn!("commit-graph: {e}"),
+        }
+    }))
 }
 
 fn parse(rec: &str) -> Option<Commit> {
@@ -247,7 +338,11 @@ mod tests {
     #[test]
     fn pages_and_details() {
         let (dir, git) = repo();
-        assert!(page(&git, 0, 10, false).unwrap().commits.is_empty());
+        let mut cur = None;
+        assert!(page(&git, &mut cur, 0, 10, false)
+            .unwrap()
+            .commits
+            .is_empty());
         for i in 0..5 {
             commit(
                 dir.path(),
@@ -260,12 +355,23 @@ mod tests {
         fs::rename(dir.path().join("a.txt"), dir.path().join("b.txt")).unwrap();
         commit(dir.path(), &git, "bin", "\0\x01", "rename + binary");
 
-        let p1 = page(&git, 0, 4, false).unwrap();
+        let p1 = page(&git, &mut cur, 0, 4, false).unwrap();
         assert_eq!((p1.commits.len(), p1.more), (4, true));
         assert_eq!(p1.commits[0].subject, "rename + binary");
         assert_eq!(p1.commits[0].refs[0].name, "main");
-        let p2 = page(&git, 4, 4, false).unwrap();
+        assert!(cur.is_some(), "kept for the next page");
+        let p2 = page(&git, &mut cur, 4, 4, false).unwrap();
         assert_eq!((p2.commits.len(), p2.more), (2, false));
+        assert!(cur.is_none(), "ended");
+        // A fresh cursor skipping rows gives the same page (same lanes).
+        let p2b = page(&git, &mut None, 4, 4, false).unwrap();
+        let oids = |p: &LogPage| {
+            p.commits
+                .iter()
+                .map(|c| (c.oid.clone(), c.graph.clone()))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(oids(&p2), oids(&p2b));
         assert_eq!(p2.commits[1].parents.len(), 0);
 
         let info = info(&git, &p1.commits[0].oid).unwrap();
@@ -279,6 +385,19 @@ mod tests {
         assert_eq!(files, [('A', "bin", None), ('R', "b.txt", Some(0))]);
         let root = info_root(&git, &p2.commits[1].oid);
         assert_eq!(root, [('A', "a.txt".to_string())]);
+    }
+
+    #[test]
+    fn writes_commit_graph_once() {
+        let (dir, git) = repo();
+        commit(dir.path(), &git, "a.txt", "a\n", "c0");
+        write_graph(&git).expect("started").join().unwrap();
+        assert!(git
+            .dir()
+            .unwrap()
+            .join("objects/info/commit-graph")
+            .exists());
+        assert!(write_graph(&git).is_none(), "already there");
     }
 
     fn info_root(git: &Git, oid: &str) -> Vec<(char, String)> {

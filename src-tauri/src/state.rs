@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use crate::error::{AppError, Result};
+use crate::git::log::Cursor;
 use crate::git::remote::Job;
 use crate::git::Git;
 use crate::term::Terms;
@@ -35,6 +36,8 @@ pub struct AppState {
     pub terms: Arc<Terms>,
     /// Quick-open file lists per repo, refreshed when the palette opens.
     files: Mutex<HashMap<u32, Arc<Vec<String>>>>,
+    /// Open History reader per repo (keeps `git log` running between pages).
+    logs: Mutex<HashMap<u32, Cursor>>,
 }
 
 #[derive(Default)]
@@ -71,6 +74,18 @@ impl AppState {
         repos.by_id.remove(&id);
         repos.watches.remove(&id); // drop = stop watching
         self.files.lock().expect("files lock").remove(&id);
+        self.logs.lock().expect("logs lock").remove(&id);
+    }
+
+    /// Take the repo's log cursor (put it back with `set_log`).
+    pub fn take_log(&self, id: u32) -> Option<Cursor> {
+        self.logs.lock().expect("logs lock").remove(&id)
+    }
+
+    pub fn set_log(&self, id: u32, cur: Option<Cursor>) {
+        if let Some(c) = cur {
+            self.logs.lock().expect("logs lock").insert(id, c);
+        }
     }
 
     pub fn files(&self, id: u32) -> Option<Arc<Vec<String>>> {

@@ -3,7 +3,7 @@
 Desktop git client, cross-platform (Linux, macOS, Windows). Goals: fast and light on large repos and large diffs, clean UI, easy-to-maintain modular code.
 
 Docs (read before working on a phase):
-- `docs/plan.md` — phases, scope, status. **Phases 0 → 6 done; Phase 7 (polish) in progress — see its steps 7a–7d.**
+- `docs/plan.md` — phases, scope, status. **Phases 0 → 6 done; Phase 7 (polish) in progress — 7a done, 7b in review, then 7c–7d.**
 - `docs/architecture.md` — stack, module layout, IPC contract, performance rules.
 - `docs/design.md` — UI layout, design tokens, screens. Visual mockups: Design canvas (link in `docs/design.md`).
 
@@ -11,7 +11,7 @@ Docs (read before working on a phase):
 - Shell: **Tauri 2** · Backend: **Rust** · Frontend: **SolidJS + TypeScript + Vite**
 - File view: **CodeMirror 6** (read-only, lazy). Diff view: **custom virtualized rows** (`src/features/diff`) fed by the Rust engine, highlighted with Lezer `classHighlighter` — not `@codemirror/merge` (it re-diffs in JS). Terminal: **xterm.js** + `portable-pty`
 - Git: `git` CLI for everything (porcelain ops, `cat-file` for blobs); worktree listing via the `ignore` crate. gix was considered and dropped: not needed so far, heavy compile.
-- Diff: **imara-diff 0.1** (histogram) computed in Rust · Watcher: `notify` 8 (debounced)
+- Diff: **imara-diff 0.1** (histogram; Myers above 20k lines) computed in Rust · Watcher: `notify` 8 (debounced; per-dir inotify on Linux, skips ignored dirs)
 - Lists: `@tanstack/solid-virtual`
 
 Version pins: **solid-js 1.9.x** (Solid 2 is out but its ecosystem — tanstack virtual, CodeMirror wrappers — still targets 1.x). Tauri crates `2.x` (3.0 is alpha).
@@ -22,6 +22,7 @@ The dev machine runs Ubuntu 20.04, which lacks `webkit2gtk-4.1` (required by Tau
 - `scripts/dev.sh` — `npm install` + `npm run tauri dev` in the container
 - `scripts/dev.sh <cmd>` — run any command in the container, e.g. `scripts/dev.sh cargo test --manifest-path src-tauri/Cargo.toml`
 - `scripts/dev.sh shell` — interactive shell
+- `scripts/bench-repo.sh [dir]` — large synthetic repo for benchmarks (default `~/evolix-test/big`, ~540 MB)
 - `scripts/conflict-repo.sh [dir]` — throwaway repo with conflicting branches (default `~/evolix-test/mtest`; must be under `$HOME`, the only host dir the container mounts)
 Frontend-only commands (`npm run check`, `npm run build`, `npx vite`) also work on the host.
 
@@ -56,6 +57,7 @@ Frontend-only commands (`npm run check`, `npm run build`, `npx vite`) also work 
 
 ## Performance rules (see architecture.md for details)
 - Lazy file tree (load a dir on expand). Virtualize every list > 100 rows.
-- `git status --porcelain=v2 -z --untracked-files=all`, parsed in Rust; stream results via Tauri `Channel`.
+- `git status --porcelain=v2 -z --untracked-files=all`, parsed in Rust, returned whole (stream only if numbers demand it).
+- Measure before optimizing: `scripts/bench-repo.sh` + `EVOLIX_BENCH=~/evolix-test/big cargo test --release bench -- --ignored --nocapture` (container). Never walk ignored dirs; keep `git log` open between History pages.
 - Large file threshold (default 5 MB / 50k lines): no syntax highlight, collapsed context. Binary/LFS: no diff, show metadata.
 - Cache blobs and diffs by OID pair (LRU).

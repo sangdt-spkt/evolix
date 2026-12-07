@@ -46,7 +46,9 @@ src-tauri/src/
     patch.rs         one-hunk patch for `git apply`
     merge3.rs        3-way merge of index stages 1/2/3: both sides diffed against base, overlapping/touching
                      edits grouped into chunks (ours | theirs | both | conflict); conflicts start as base text
-  watch.rs           notify watcher per repo, 150 ms debounce, .gitignore-aware, emits `repo://changed { repoId, kinds }`
+  watch/             notify watcher per repo, 150 ms debounce; Linux: one inotify watch per non-ignored dir (walk on the watcher thread, new dirs added), macOS/Windows: native recursive; `start(root, gitDir, emit)` — `cmd/repo.rs` emits `repo://changed { repoId, kinds }`
+    rules.rs         git ignore rules (nested `.gitignore`, `info/exclude`, global) + path → kind
+  bench.rs           (test only) timings on a large repo, see `scripts/bench-repo.sh`
   find.rs            quick open: `git ls-files` (tracked + untracked, not ignored) + nucleo fuzzy match → top N with UTF-16 hit offsets
   term.rs            PTY per terminal tab (portable-pty): user's shell ($SHELL login / PowerShell) at the repo root,
                      reader thread → raw bytes, wait thread → drop PTY, drain, exit code; write / resize / kill
@@ -102,7 +104,7 @@ src/
 | `diff_file` | `repoId, area, path, orig?, opts { ctx, ignoreWs }` | `FileDiff { hunks[{ oldStart, oldLen, newStart, newLen, lines[{ kind, old, new, text, words, noEol }] }], added, removed, binary, tooLarge, big, ms }` |
 | `diff_hunk` | `repoId, area, path, orig?, opts, hunk, action: stage\|unstage\|discard` | `()` — recomputes the diff, builds a one-hunk patch, `git apply --recount [--cached] [-R]` |
 | `diff_commit_file` | `repoId, oid, parent?, path, orig?, opts` | `FileDiff` (commit vs first parent; no parent = root) |
-| `log_page` | `repoId, skip, limit, all` | `LogPage { commits[{ oid, short, parents, author, email, date, subject, refs[{ name, kind, current }], graph { col, top, bottom, merge } }], more, ms }` — rows before `skip` are replayed for lanes |
+| `log_page` | `repoId, skip, limit, all` | `LogPage { commits[{ oid, short, parents, author, email, date, subject, refs[{ name, kind, current }], graph { col, top, bottom, merge } }], more, ms }` — one `git log` per repo stays open between pages (`log::Cursor` in `AppState`); `skip = 0` or a gap restarts it, replaying rows before `skip` for lanes. A first page > 250 ms writes `.git/objects/info/commit-graph` in the background (once) |
 | `commit_info` | `repoId, oid` | `CommitInfo { oid, parents, author, email, date, committer, commitDate, message, files[{ path, oldPath, code, added?, removed? }] }` |
 | `commit_create` | `repoId, msg, amend, signoff` | short oid |
 | `commit_head_message` | `repoId` | `string?` (prefill amend) |
@@ -125,10 +127,10 @@ src/
 Events: `repo://changed { repoId, kinds: (worktree|index|head|refs|op)[] }` from the watcher, routed by `src/stores/sync.ts`: status on worktree/index/head/op, HEAD + branches + history (if visible, else marked stale) on head/refs, file tree on worktree (sidebar open).
 
 ## Performance rules
-1. **Status**: `git status --porcelain=v2 -z --untracked-files=all` (honors fsmonitor/untracked cache). Parsed in Rust, streamed in chunks of 500.
+1. **Status**: `git status --porcelain=v2 -z --untracked-files=all` (honors fsmonitor/untracked cache). Parsed in Rust, returned whole (1.3k rows in one message is cheap — see plan 7b numbers); stream only if a real repo shows a need.
 2. **Cancel**: job registry keyed by `(repoId, kind, key)`; new job kills the old child process.
 3. **Tree**: one directory per call; worktree listing respects `.gitignore` via `ignore` crate.
-4. **Diff**: Rust computes; frontend gets hunks + line text only for visible region when file is big (`big = true` → page lines on scroll).
+4. **Diff**: Rust computes (histogram; Myers above 20k lines — histogram is O(lines × changes)); frontend gets hunks + line text only for visible region when file is big (`big = true` → page lines on scroll).
 5. **Thresholds**: `bigFile = 5 MB or 50k lines` → no highlight, context collapsed; `binary` → no diff.
 6. **Cache**: LRU 64 MB for blobs, 200 entries for diffs, keyed by `(oldOid, newOid, opts)`.
 7. **Frontend**: virtual lists, no re-render of whole list on status refresh (keyed reconcile by path), language packs lazy-loaded.

@@ -38,15 +38,23 @@ impl<'a, T: Copy + Hash + Eq> TokenSource for Toks<'a, T> {
     }
 }
 
+/// Above this many tokens (both sides) use Myers instead of histogram.
+/// Histogram reads better but costs O(lines × changes): a 200k-line file
+/// with 2k scattered edits took 1.2 s, Myers 20 ms.
+const HISTOGRAM_MAX: usize = 20_000;
+
 /// Changed regions as `(old_range, new_range)` in token indices.
 pub fn regions<T: Copy + Hash + Eq>(old: &[T], new: &[T]) -> Vec<(Range<u32>, Range<u32>)> {
     let input = InternedInput::new(Toks(old), Toks(new));
+    let algo = if old.len() + new.len() > HISTOGRAM_MAX {
+        Algorithm::Myers
+    } else {
+        Algorithm::Histogram
+    };
     let mut out = Vec::new();
-    diff(
-        Algorithm::Histogram,
-        &input,
-        |a: Range<u32>, b: Range<u32>| out.push((a, b)),
-    );
+    diff(algo, &input, |a: Range<u32>, b: Range<u32>| {
+        out.push((a, b))
+    });
     out
 }
 

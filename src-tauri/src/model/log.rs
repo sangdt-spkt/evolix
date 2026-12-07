@@ -50,7 +50,7 @@ pub struct Commit {
     pub graph: GraphRow,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LogPage {
     pub commits: Vec<Commit>,
