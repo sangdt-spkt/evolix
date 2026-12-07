@@ -1,5 +1,6 @@
 import { onCleanup, onMount } from 'solid-js';
 import { setUi, ui } from '../../stores/ui';
+import { fromTerminal } from '../../ui/keys';
 import { jump, type Nav } from './nav';
 import css from './diff.module.css';
 
@@ -7,7 +8,7 @@ import css from './diff.module.css';
 export function DiffTools(props: { nav: () => Nav | undefined }) {
   onMount(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || fromTerminal(e)) return;
       e.preventDefault();
       jump(props.nav(), e.key === 'ArrowDown' ? 1 : -1);
     };

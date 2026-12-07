@@ -26,7 +26,7 @@ Decided (review 2026-12-04): **compact icon rail is the default**; a toggle butt
 ```
 - Rail (44px): `◧` toggle sidebar (`Ctrl+B`) · Branches · Files · Changes · History · Terminal.
 - Sidebar hidden by default; open/closed state persisted per window.
-- All dividers resizable; sizes persisted per repo. Terminal toggles with ``Ctrl+` ``.
+- All dividers resizable; sizes persisted per repo. Terminal toggles with ``Ctrl+` ``. Terminal panel: tabs (`+`, `×`, middle-click closes), hide button; right-click menu Copy / Paste / Select all / Clear / Kill; Ctrl+Shift+C / Ctrl+Shift+V (Cmd on macOS).
 
 ## Tokens (dark — default)
 

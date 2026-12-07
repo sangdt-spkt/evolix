@@ -9,6 +9,7 @@ mod op;
 mod remote;
 mod repo;
 mod status;
+mod term;
 mod tree;
 
 use crate::error::{AppError, Result};
@@ -51,6 +52,10 @@ pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static
         op::conflict_take,
         remote::net_run,
         remote::net_cancel,
+        term::term_open,
+        term::term_write,
+        term::term_resize,
+        term::term_close,
     ]
 }
 

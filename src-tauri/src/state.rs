@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use crate::error::{AppError, Result};
 use crate::git::remote::Job;
 use crate::git::Git;
+use crate::term::Terms;
 use crate::watch::RepoWatch;
 
 /// An open repository.
@@ -30,6 +31,8 @@ pub struct AppState {
     inner: Mutex<Repos>,
     /// Running network job per repo (one at a time).
     jobs: Mutex<HashMap<u32, Arc<Job>>>,
+    /// Integrated terminal PTYs.
+    pub terms: Arc<Terms>,
 }
 
 #[derive(Default)]

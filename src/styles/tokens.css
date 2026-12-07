@@ -37,6 +37,23 @@
   --lane-3: #c792ea;
   --lane-4: #f2706a;
   --lane-5: #4fd1c5;
+  /* Terminal ANSI palette: black red green yellow blue magenta cyan white, then bright */
+  --ansi-0: #1b1f27;
+  --ansi-1: #f2706a;
+  --ansi-2: #3fb97a;
+  --ansi-3: #f0c674;
+  --ansi-4: #5b9cff;
+  --ansi-5: #c792ea;
+  --ansi-6: #4fd1c5;
+  --ansi-7: #c9ced8;
+  --ansi-8: #5c6577;
+  --ansi-9: #ff8a84;
+  --ansi-10: #5fd394;
+  --ansi-11: #ffd98a;
+  --ansi-12: #82b4ff;
+  --ansi-13: #d7a8f5;
+  --ansi-14: #6fe3d8;
+  --ansi-15: #ffffff;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   /* syntax */
   --syn-kw: #c792ea;
@@ -86,6 +103,22 @@
   --lane-3: #8a3fbf;
   --lane-4: #c4382f;
   --lane-5: #0f8a80;
+  --ansi-0: #1a1d23;
+  --ansi-1: #c4382f;
+  --ansi-2: #1a7f4b;
+  --ansi-3: #8a6100;
+  --ansi-4: #2f6fdf;
+  --ansi-5: #8a3fbf;
+  --ansi-6: #0f8a80;
+  --ansi-7: #6b7280;
+  --ansi-8: #5d6576;
+  --ansi-9: #d9534a;
+  --ansi-10: #23944f;
+  --ansi-11: #a37400;
+  --ansi-12: #4a86ea;
+  --ansi-13: #a05ad1;
+  --ansi-14: #13a094;
+  --ansi-15: #353a44;
   --shadow: 0 8px 24px rgba(20, 24, 33, 0.14);
   /* syntax */
   --syn-kw: #8a3fbf;

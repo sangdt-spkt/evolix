@@ -30,7 +30,7 @@ export const [ui, setUi] = createRoot(() =>
     logH: 320, // height of the commit list in History
     detailW: 340, // commit details column in History
     pullRebase: false,
-    term: false,
+    term: false, // terminal panel shown; shells are not restored, so it starts hidden
     termH: 200,
     view: 'changes' as View,
     theme: 'dark' as Theme,
@@ -38,7 +38,6 @@ export const [ui, setUi] = createRoot(() =>
 );
 
 export const toggleSidebar = () => setUi('sidebar', (v) => !v);
-export const toggleTerm = () => setUi('term', (v) => !v);
 export const setView = (view: View) => setUi('view', view);
 const ranges = {
   sidebarW: sizes.sidebar,

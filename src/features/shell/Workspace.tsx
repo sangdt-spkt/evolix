@@ -1,5 +1,6 @@
 import { Show } from 'solid-js';
 import { ChangesPanel } from '../changes/ChangesPanel';
+import { termStore } from '../../stores/term';
 import { ui } from '../../stores/ui';
 import { OpBanner } from '../merge/OpBanner';
 import { BottomPanel } from './BottomPanel';
@@ -28,7 +29,7 @@ export function Workspace() {
         </Show>
         <MainArea />
       </div>
-      <Show when={ui.term}>
+      <Show when={ui.term || termStore.state.tabs.length > 0}>
         <BottomPanel />
       </Show>
     </div>

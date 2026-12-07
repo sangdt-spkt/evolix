@@ -193,30 +193,6 @@
   user-select: text;
 }
 
-/* ── Bottom panel ── */
-.term {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  background: var(--term-bg);
-}
-.tabs {
-  height: 32px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 8px;
-  background: var(--surface-sunk);
-  border-bottom: 1px solid var(--border);
-  font-size: var(--fs-sm);
-}
-.tab {
-  padding: 4px 10px;
-  border-radius: 5px;
-  background: var(--surface-2);
-}
-
 /* ── Status bar ── */
 .status {
   height: var(--status-h);

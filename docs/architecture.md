@@ -47,17 +47,18 @@ src-tauri/src/
     merge3.rs        3-way merge of index stages 1/2/3: both sides diffed against base, overlapping/touching
                      edits grouped into chunks (ours | theirs | both | conflict); conflicts start as base text
   watch.rs           notify watcher per repo, 150 ms debounce, .gitignore-aware, emits `repo://changed { repoId, kinds }`
-  pty/mod.rs         (P6) spawn/resize/write/read
+  term.rs            PTY per terminal tab (portable-pty): user's shell ($SHELL login / PowerShell) at the repo root,
+                     reader thread → raw bytes, wait thread → drop PTY, drain, exit code; write / resize / kill
   cache/mod.rs       LRU (blob, diff) keyed by oid pair
   cmd/
-    mod.rs  repo.rs  branch.rs  tree.rs  status.rs  diff.rs  log.rs  commit.rs  op.rs  remote.rs
+    mod.rs  repo.rs  branch.rs  tree.rs  status.rs  diff.rs  log.rs  commit.rs  op.rs  remote.rs  term.rs
 
   recent.rs          recent repos list (app config dir, atomic write)
 
 src/
   main.tsx  App.tsx
   ipc/               core.ts (typed `call`, AppError) + one wrapper file per domain + types.ts
-  stores/            repo ui persist branches files status diff log commit net op toast sync
+  stores/            repo ui persist branches files status diff log commit net op term toast sync
   features/
     shell/           TitleBar, NetButtons (fetch/pull/push + progress), Rail, Sidebar, StatusBar, layout
     branches/        BranchList
@@ -71,13 +72,14 @@ src/
                      sides; undoable), decos.ts (conflict bars in result, Accept/Remove bars in side panes, which
                      mirror the result's regions), sync.ts (scroll link by chunk)
     history/         HistoryView, LogList, Graph (SVG per row), Refs, CommitDetail, actions.ts
-    terminal/        (P6) Terminal
+    terminal/        TermPanel (tabs, hidden not unmounted when toggled off; lazy chunk), TermView (xterm + fit + WebGL
+                     with DOM fallback, one PTY, copy/paste, context menu), theme.ts (xterm theme from tokens)
   ui/                format.ts (dates), Button, IconButton, Resizer, Icon, Menu (context menu host), Dialog (prompt/confirm host), Toasts
   editor/            theme.ts (CSS-var colors), lang.ts (lazy language-data), Viewer.tsx (read-only)
   styles/            tokens.css, base.css
 ```
 
-## IPC contract (Phase 0–5)
+## IPC contract (Phase 0–6)
 
 | Command | In | Out |
 |---|---|---|
@@ -110,6 +112,10 @@ src/
 | `conflict_take` | `repoId, paths[], side: ours\|theirs` | `()` |
 | `net_run` | `repoId, op: { kind: fetch } \| { kind: pull, rebase } \| { kind: push, force }, onProgress: Channel<Progress { phase, pct? }>` | `()` — one job per repo; push without upstream adds `-u <origin\|only remote> <branch>` |
 | `net_cancel` | `repoId` | `()` — kills the running job (`canceled` error) |
+| `term_open` | `repoId?, cols, rows, onData: Channel<ArrayBuffer>, onExit: Channel<number \| null>` | `u32` PTY id — shell at the repo root (home if none); output streams as raw bytes |
+| `term_write` | `id, data` | `()` — keyboard input / paste |
+| `term_resize` | `id, cols, rows` | `()` |
+| `term_close` | `id` | `()` — kills the shell; `onExit` still fires |
 
 Events: `repo://changed { repoId, kinds: (worktree|index|head|refs|op)[] }` from the watcher, routed by `src/stores/sync.ts`: status on worktree/index/head/op, HEAD + branches + history (if visible, else marked stale) on head/refs, file tree on worktree (sidebar open).
 

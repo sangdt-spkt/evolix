@@ -5,6 +5,7 @@ mod git;
 mod model;
 mod recent;
 mod state;
+mod term;
 mod watch;
 
 use state::AppState;

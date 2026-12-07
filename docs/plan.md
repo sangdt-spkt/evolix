@@ -58,23 +58,32 @@ Known limits:
 - `--date-order` needs a full walk on repos without a commit-graph file (slow first page on huge repos): benchmark in Phase 7, consider `git commit-graph write` hint.
 - Cherry-pick / revert conflicts leave the repo mid-operation: handled by Phase 5.
 
-## Phase 5 — Merge / rebase / cherry-pick ◐
+## Phase 5 — Merge / rebase / cherry-pick ✅
 - Detect state (`MERGE_HEAD`, `rebase-merge/`, `rebase-apply/`, `CHERRY_PICK_HEAD`); banner with Continue / Skip / Abort.
 - Changes panel: **Conflicts** on top, **Changes** below.
 - 3-pane resolver: left = ours (base branch), center = result (editable), right = theirs (incoming branch/commit). Per-conflict accept ours / theirs / both, prev/next conflict, mark resolved (`git add`).
 
 Code done: state detection (merge, rebase merge/apply, cherry-pick, revert) read with every status load, with labels (branch, merged ref from `MERGE_MSG`, rebase target via `for-each-ref --points-at`, applied commit), rebase step x/y and the prepared message (prefills the commit box; Continue commits with the box's text). Start: branch menu "Merge into current…" / "Rebase current onto this…", History menu adds the same plus cherry-pick/revert through the same path; a stop on conflicts selects the first conflict. Banner: Abort (confirm), Skip (rebase/pick/revert, confirm), Continue (disabled while conflicts remain). Conflict rows: right-click "Resolve using ours / theirs". Resolver: 3-way merge computed in Rust (non-conflicting changes already applied, conflicts start as base text); 3 CodeMirror panes with highlight, scroll linked chunk by chunk; per conflict Use ours / Use theirs / Both; each conflict in the Ours and Theirs panes has Accept / Remove per side (auto-merged changes are only highlighted), so one conflict can come from ours and the next from theirs (accepting both appends theirs after ours; removing both gives the base text); the result is editable, and once a conflict is hand-edited Accept/Remove add or take out that side's text without discarding the edits; typing in a conflict also counts as handled (Ctrl+Z reopens); Alt+↑/↓ between open conflicts; Reset; Mark resolved (Ctrl+S, confirms if conflicts are still open) writes + `git add` and moves to the next conflict; unsaved results kept while browsing other files. Binary, > 8 MB and modify/delete conflicts get a "Keep ours / Keep theirs" panel.
-Verified: clippy clean, 44 Rust tests pass (merge/rebase/cherry-pick stop on conflict + state + labels + take/save + continue/skip/abort, modify/delete, 3-way chunking with offsets, touching edits, both-added, index stages); region tracking checked headless (mapping, edit resolves, undo reopens). Pending: manual check in the app.
+Verified: clippy clean, 44 Rust tests pass (merge/rebase/cherry-pick stop on conflict + state + labels + take/save + continue/skip/abort, modify/delete, 3-way chunking with offsets, touching edits, both-added, index stages); region tracking and Accept/Remove checked headless (mapping, edit resolves, undo reopens, hand edits kept). Checked in the app by the user.
 Known limits:
 - The result starts from our own 3-way merge, not git's worktree file: edits made to the file outside the app before opening the resolver are not shown (Reset/close keeps the worktree file untouched until Mark resolved).
 - Non-UTF-8 text files are treated as binary (whole-side resolution only).
 - Interactive rebase (`-i`) is not started from the UI; one started in the terminal is followed by the banner.
 
-## Phase 6 — Terminal ☐
+## Phase 6 — Terminal ◐
 - xterm.js (WebGL) + PTY, cwd = repo root, multiple tabs, uses user's shell.
 - Status refreshes after commands (watcher).
 
+Code done: `term.rs` runs the user's shell (`$SHELL` login shell on Unix, PowerShell on Windows) in a portable-pty PTY at the repo root (home with no repo), `TERM=xterm-256color`, `COLORTERM=truecolor`; output streams as raw bytes through a Tauri `Channel` (64 KB reads), exit code on a second channel. Panel: tabs (+, ×, middle-click closes, title from the shell's OSC title), resizable, Ctrl+` toggles (opens a first tab), hidden — not unmounted — so shells and scrollback survive; closing a tab kills its shell; closing the last hides the panel. xterm: WebGL renderer with DOM fallback, fit to the panel, 10k scrollback, ANSI palette from tokens (follows the theme), JetBrains Mono. Copy / paste: Ctrl+Shift+C / Ctrl+Shift+V (Cmd+C / Cmd+V on macOS), right-click menu Copy / Paste / Select all / Clear / Kill. App shortcuts other than Ctrl+` are not taken from the shell. Repo views refresh after commands through the existing watcher. xterm loads lazily (own chunk, ~116 KB gzip).
+Verified: clippy clean, 47 Rust tests pass (PTY output + exit code, typed input reaches the shell, resize + kill). Pending: manual check in the app (Linux; macOS/Windows via CI build only).
+Known limits:
+- No flow control: a command flooding output (`yes`) is buffered by xterm, not throttled at the PTY.
+- Shells are not restored after restart; tabs keep the repo they started in when switching repos.
+- Clipboard read for Paste uses the webview clipboard API; if the platform refuses it, Ctrl+Shift+V / middle click still work.
+- Each tab holds a WebGL context (browsers cap around 16); many tabs fall back to the DOM renderer.
+
 ## Phase 7 — Polish ☐
+- Resolver: select lines in the Ours / Theirs pane → insert them into the result (requested in Phase 5 review).
 - Benchmark on large repos (linux kernel, chromium): status time, diff time, RAM.
 - Keyboard shortcuts, command palette, settings.
 - Packaging: AppImage/deb, dmg, msi; auto-update.

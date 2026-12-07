@@ -1,4 +1,5 @@
-import { setUi, setView, toggleSidebar, toggleTerm, ui } from '../../stores/ui';
+import { termStore } from '../../stores/term';
+import { setUi, setView, toggleSidebar, ui } from '../../stores/ui';
 import { IconButton } from '../../ui/Button';
 import css from './shell.module.css';
 
@@ -20,7 +21,7 @@ export function Rail() {
       <IconButton icon="changes" label="Changes" active={ui.view === 'changes'} onClick={() => setView('changes')} />
       <IconButton icon="history" label="History" active={ui.view === 'history'} onClick={() => setView('history')} />
       <div class={css.spacer} />
-      <IconButton icon="terminal" label="Terminal" title="Terminal (Ctrl+`)" active={ui.term} onClick={toggleTerm} />
+      <IconButton icon="terminal" label="Terminal" title="Terminal (Ctrl+`)" active={ui.term} onClick={termStore.toggle} />
     </nav>
   );
 }
