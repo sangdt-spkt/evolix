@@ -33,6 +33,8 @@ pub struct AppState {
     jobs: Mutex<HashMap<u32, Arc<Job>>>,
     /// Integrated terminal PTYs.
     pub terms: Arc<Terms>,
+    /// Quick-open file lists per repo, refreshed when the palette opens.
+    files: Mutex<HashMap<u32, Arc<Vec<String>>>>,
 }
 
 #[derive(Default)]
@@ -68,6 +70,15 @@ impl AppState {
         let mut repos = self.inner.lock().expect("state lock");
         repos.by_id.remove(&id);
         repos.watches.remove(&id); // drop = stop watching
+        self.files.lock().expect("files lock").remove(&id);
+    }
+
+    pub fn files(&self, id: u32) -> Option<Arc<Vec<String>>> {
+        self.files.lock().expect("files lock").get(&id).cloned()
+    }
+
+    pub fn set_files(&self, id: u32, list: Arc<Vec<String>>) {
+        self.files.lock().expect("files lock").insert(id, list);
     }
 
     pub fn is_watched(&self, id: u32) -> bool {

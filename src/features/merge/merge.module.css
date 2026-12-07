@@ -167,6 +167,29 @@
 .panes :global(.cm-m-bar button:hover) {
   border-color: var(--accent);
 }
+/* Side panes: "Insert lines → result" over a selection. */
+.panes :global(.cm-tooltip.cm-m-insert) {
+  border: 0;
+  background: transparent;
+}
+.panes :global(.cm-m-insert button) {
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: var(--surface);
+  color: inherit;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.panes :global(.cm-m-insert.cm-m-btnOurs) {
+  color: var(--ours);
+}
+.panes :global(.cm-m-insert.cm-m-btnTheirs) {
+  color: var(--theirs);
+}
+
 /* Side panes: one bar per change, Accept / Remove. */
 .panes :global(.cm-m-sideBar) {
   color: var(--muted);

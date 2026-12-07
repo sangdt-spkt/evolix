@@ -29,6 +29,7 @@ pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static
         branch::branch_delete,
         tree::tree_list,
         tree::file_read,
+        tree::files_find,
         status::status_load,
         status::stage,
         status::unstage,

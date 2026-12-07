@@ -23,3 +23,11 @@ pub struct FileBlob {
     /// `None` when binary or too large to load.
     pub text: Option<String>,
 }
+
+/// A quick-open match: path and the UTF-16 offsets of matched chars.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileHit {
+    pub path: String,
+    pub hits: Vec<u32>,
+}

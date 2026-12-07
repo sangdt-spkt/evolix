@@ -1,14 +1,13 @@
 import { createVirtualizer } from '@tanstack/solid-virtual';
-import { createMemo, For, Show } from 'solid-js';
+import { createEffect, createMemo, For, on, Show } from 'solid-js';
 import type { DiffLine, FileDiff } from '../../ipc/types';
+import { codeLineH } from '../../stores/ui';
 import { Code } from './Code';
 import type { Spans } from './highlight';
 import { HunkHeader } from './HunkHeader';
 import type { Nav } from './nav';
 import { splitRows } from './rows';
 import css from './diff.module.css';
-
-const ROW_H = 20;
 
 /**
  * Two panels: left = before, right = after, one shared scroll so rows stay
@@ -23,10 +22,12 @@ export function SplitView(props: { diff: FileDiff; spans: Spans | null; actions:
       return rows().length;
     },
     getScrollElement: () => scroller,
-    estimateSize: () => ROW_H,
+    estimateSize: () => codeLineH(),
     overscan: 20,
   });
-  props.nav({ rows, scrollTo: (i) => virt.scrollToIndex(i, { align: 'start' }), offset: () => virt.scrollOffset ?? 0, rowH: ROW_H });
+  props.nav({ rows, scrollTo: (i) => virt.scrollToIndex(i, { align: 'start' }), offset: () => virt.scrollOffset ?? 0, rowH: codeLineH });
+  // Code font size changed in settings: rows are taller / shorter.
+  createEffect(on(codeLineH, () => virt.measure(), { defer: true }));
 
   return (
     <div ref={scroller} class={css.scroll}>

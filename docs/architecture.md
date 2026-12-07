@@ -47,6 +47,7 @@ src-tauri/src/
     merge3.rs        3-way merge of index stages 1/2/3: both sides diffed against base, overlapping/touching
                      edits grouped into chunks (ours | theirs | both | conflict); conflicts start as base text
   watch.rs           notify watcher per repo, 150 ms debounce, .gitignore-aware, emits `repo://changed { repoId, kinds }`
+  find.rs            quick open: `git ls-files` (tracked + untracked, not ignored) + nucleo fuzzy match → top N with UTF-16 hit offsets
   term.rs            PTY per terminal tab (portable-pty): user's shell ($SHELL login / PowerShell) at the repo root,
                      reader thread → raw bytes, wait thread → drop PTY, drain, exit code; write / resize / kill
   cache/mod.rs       LRU (blob, diff) keyed by oid pair
@@ -59,6 +60,7 @@ src/
   main.tsx  App.tsx
   ipc/               core.ts (typed `call`, AppError) + one wrapper file per domain + types.ts
   stores/            repo ui persist branches files status diff log commit net op term toast sync
+                     commands (registry: palette + shortcuts) palette (open mode)
   features/
     shell/           TitleBar, NetButtons (fetch/pull/push + progress), Rail, Sidebar, StatusBar, layout
     branches/        BranchList
@@ -72,6 +74,8 @@ src/
                      sides; undoable), decos.ts (conflict bars in result, Accept/Remove bars in side panes, which
                      mirror the result's regions), sync.ts (scroll link by chunk)
     history/         HistoryView, LogList, Graph (SVG per row), Refs, CommitDetail, actions.ts
+    palette/         Palette (commands, go to file, pickers), fuzzy.ts (small lists; files are matched in Rust)
+    settings/        Settings dialog (writes the persisted `ui` store)
     terminal/        TermPanel (tabs, hidden not unmounted when toggled off; lazy chunk), TermView (xterm + fit + WebGL
                      with DOM fallback, one PTY, copy/paste, context menu), theme.ts (xterm theme from tokens)
   ui/                format.ts (dates), Button, IconButton, Resizer, Icon, Menu (context menu host), Dialog (prompt/confirm host), Toasts
@@ -112,7 +116,8 @@ src/
 | `conflict_take` | `repoId, paths[], side: ours\|theirs` | `()` |
 | `net_run` | `repoId, op: { kind: fetch } \| { kind: pull, rebase } \| { kind: push, force }, onProgress: Channel<Progress { phase, pct? }>` | `()` — one job per repo; push without upstream adds `-u <origin\|only remote> <branch>` |
 | `net_cancel` | `repoId` | `()` — kills the running job (`canceled` error) |
-| `term_open` | `repoId?, cols, rows, onData: Channel<ArrayBuffer>, onExit: Channel<number \| null>` | `u32` PTY id — shell at the repo root (home if none); output streams as raw bytes |
+| `files_find` | `repoId, query, limit, fresh` | `FileHit[]` (`path`, `hits` UTF-16 offsets) — `fresh` re-lists the files |
+| `term_open` | `repoId?, shell?, cols, rows, onData: Channel<ArrayBuffer>, onExit: Channel<number \| null>` | `u32` PTY id — shell at the repo root (home if none); output streams as raw bytes |
 | `term_write` | `id, data` | `()` — keyboard input / paste |
 | `term_resize` | `id, cols, rows` | `()` |
 | `term_close` | `id` | `()` — kills the shell; `onExit` still fires |

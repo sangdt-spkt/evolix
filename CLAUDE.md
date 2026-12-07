@@ -3,7 +3,7 @@
 Desktop git client, cross-platform (Linux, macOS, Windows). Goals: fast and light on large repos and large diffs, clean UI, easy-to-maintain modular code.
 
 Docs (read before working on a phase):
-- `docs/plan.md` — phases, scope, status. **Phases 0 → 5 done; Phase 6 (terminal) in review; next: Phase 7 (polish).**
+- `docs/plan.md` — phases, scope, status. **Phases 0 → 6 done; Phase 7 (polish) in progress — see its steps 7a–7d.**
 - `docs/architecture.md` — stack, module layout, IPC contract, performance rules.
 - `docs/design.md` — UI layout, design tokens, screens. Visual mockups: Design canvas (link in `docs/design.md`).
 
@@ -47,6 +47,7 @@ Frontend-only commands (`npm run check`, `npm run build`, `npx vite`) also work 
   - React to "repo changed" with `repoStore.id` (a memo), never `() => repoStore.repo()?.id` — `repo()` changes on every HEAD refresh and `on(...)` fires even when the id is equal.
   - Virtual-list rows: render with `<Show when={rows()[i]} keyed>` (or pass the accessor down); a non-keyed callback that does `const row = r()` keeps stale data.
   - Child rows get their data as props, not by indexing a global store (the store may already hold the next file while old rows unmount).
+- Commands & shortcuts: add them to the registry (`register([...])` in the feature's `commands.ts`, imported by its main component) — never a new `keydown` listener for an app shortcut. Keys use `Mod` for Ctrl/Cmd.
 - Keyboard: global shortcuts must skip events from the terminal (`fromTerminal(e)` in `ui/keys.ts`) — the shell owns Ctrl+B, Ctrl+O, Alt+arrows, …; only Ctrl+` is the app's.
 - Overlays: use `openMenu`, `prompt`/`confirm`, `notify`/`notifyError`/`attempt` — never ad-hoc popups or `alert()`.
 - Heavy views (CodeMirror) are `lazy()`-loaded so startup stays small.

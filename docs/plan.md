@@ -70,19 +70,21 @@ Known limits:
 - Non-UTF-8 text files are treated as binary (whole-side resolution only).
 - Interactive rebase (`-i`) is not started from the UI; one started in the terminal is followed by the banner.
 
-## Phase 6 — Terminal ◐
+## Phase 6 — Terminal ✅
 - xterm.js (WebGL) + PTY, cwd = repo root, multiple tabs, uses user's shell.
 - Status refreshes after commands (watcher).
 
 Code done: `term.rs` runs the user's shell (`$SHELL` login shell on Unix, PowerShell on Windows) in a portable-pty PTY at the repo root (home with no repo), `TERM=xterm-256color`, `COLORTERM=truecolor`; output streams as raw bytes through a Tauri `Channel` (64 KB reads), exit code on a second channel. Panel: tabs (+, ×, middle-click closes, title from the shell's OSC title), resizable, Ctrl+` toggles (opens a first tab), hidden — not unmounted — so shells and scrollback survive; closing a tab kills its shell; closing the last hides the panel. xterm: WebGL renderer with DOM fallback, fit to the panel, 10k scrollback, ANSI palette from tokens (follows the theme), JetBrains Mono. Copy / paste: Ctrl+Shift+C / Ctrl+Shift+V (Cmd+C / Cmd+V on macOS) through `tauri-plugin-clipboard-manager` (the webview's `navigator.clipboard.readText` took 1–2 s per paste on WebKitGTK), right-click menu Copy / Paste / Select all / Clear / Kill. App shortcuts other than Ctrl+` are not taken from the shell. Repo views refresh after commands through the existing watcher. xterm loads lazily (own chunk, ~116 KB gzip).
-Verified: clippy clean, 47 Rust tests pass (PTY output + exit code, typed input reaches the shell, resize + kill). Pending: manual check in the app (Linux; macOS/Windows via CI build only).
+Verified: clippy clean, 47 Rust tests pass (PTY output + exit code, typed input reaches the shell, resize + kill). Checked in the app by the user (paste latency fixed: clipboard via Rust).
 Known limits:
 - No flow control: a command flooding output (`yes`) is buffered by xterm, not throttled at the PTY.
 - Shells are not restored after restart; tabs keep the repo they started in when switching repos.
 - Each tab holds a WebGL context (browsers cap around 16); many tabs fall back to the DOM renderer.
 
-## Phase 7 — Polish ☐
-- Resolver: select lines in the Ours / Theirs pane → insert them into the result (requested in Phase 5 review).
-- Benchmark on large repos (linux kernel, chromium): status time, diff time, RAM.
-- Keyboard shortcuts, command palette, settings.
-- Packaging: AppImage/deb, dmg, msi; auto-update.
+## Phase 7 — Polish ◐
+Split in steps, each reviewed in the app:
+- **7a ◐ Commands & settings** — command registry (`stores/commands.ts`: features register `{id, title, key, when, run}` on import; the palette lists them and `useShortcuts` binds their keys, skipping keys from the terminal except Ctrl+`, Ctrl+Shift+`, Ctrl+Shift+P). Palette: Ctrl+Shift+P commands (fuzzy, key hints), Ctrl+P go to file (`git ls-files` cached per repo, re-listed on open; nucleo fuzzy match in Rust, top 100 with highlighted hits; `>` switches to commands), pickers for second steps (checkout / merge / rebase a branch). Shortcuts: Mod+Shift+P, Mod+P, Mod+, settings, Mod+O, Mod+B, Mod+1 changes, Mod+2 history, Mod+` / Mod+Shift+` terminal. Settings (Ctrl+, or gear): theme, code font size (diff rows follow), diff layout / whitespace / whole file, pull mode, terminal font size and shell command. Resolver: selecting lines in Ours / Theirs shows "Insert N lines at result line L" (also Ctrl+Enter) — before the result cursor's line when the cursor is at its start, else after it.
+  Verified: 51 Rust tests (fuzzy ranking, limit, UTF-16 hit offsets, ls-files listing), typecheck/build, insert-lines placement headless. Pending: check in the app.
+- **7b ☐ Performance** — benchmark on a large repo (status, diff, log first page, RAM, startup); fix what the numbers show (watcher: nested `.gitignore`, no inotify watches in ignored dirs; status streaming; commit-graph hint).
+- **7c ☐ Credentials** — askpass bridge: git asks for a username / password / passphrase through an app dialog.
+- **7d ☐ Packaging** — release workflow: AppImage + deb, dmg, msi; auto-update (needs a signing key and a release host).

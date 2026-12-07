@@ -1,4 +1,7 @@
 import { createEffect, onCleanup, onMount, Show } from 'solid-js';
+import { Palette } from './features/palette/Palette';
+import { Settings } from './features/settings/Settings';
+import './features/shell/commands';
 import { useShortcuts } from './features/shell/keys';
 import { StatusBar } from './features/shell/StatusBar';
 import { TitleBar } from './features/shell/TitleBar';
@@ -7,7 +10,7 @@ import { Workspace } from './features/shell/Workspace';
 import { inTauri } from './ipc/core';
 import { repoStore } from './stores/repo';
 import { startSync } from './stores/sync';
-import { ui } from './stores/ui';
+import { codeLineH, ui } from './stores/ui';
 import { DialogHost } from './ui/Dialog';
 import { MenuHost } from './ui/Menu';
 import { Toasts } from './ui/Toasts';
@@ -18,6 +21,11 @@ export function App() {
 
   createEffect(() => {
     document.documentElement.dataset.theme = ui.theme;
+  });
+  createEffect(() => {
+    const root = document.documentElement.style;
+    root.setProperty('--code-fs', `${ui.codeFs}px`);
+    root.setProperty('--code-lh', `${codeLineH()}px`);
   });
 
   let stopSync: (() => void) | undefined;
@@ -42,6 +50,8 @@ export function App() {
         <Workspace />
       </Show>
       <StatusBar />
+      <Palette />
+      <Settings />
       <MenuHost />
       <DialogHost />
       <Toasts />

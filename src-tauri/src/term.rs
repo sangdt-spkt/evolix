@@ -36,8 +36,15 @@ fn pty_err(e: impl std::fmt::Display) -> AppError {
     AppError::Other(format!("terminal: {e}"))
 }
 
-/// The user's shell: `$SHELL` (login) on Unix, PowerShell on Windows.
-pub fn shell() -> CommandBuilder {
+/// The shell to run: `custom` (program + args, split on spaces) if set,
+/// else `$SHELL` (login) on Unix and PowerShell on Windows.
+pub fn shell(custom: Option<&str>) -> CommandBuilder {
+    if let Some(line) = custom.map(str::trim).filter(|l| !l.is_empty()) {
+        let mut parts = line.split_whitespace();
+        let mut cmd = CommandBuilder::new(parts.next().unwrap_or(line));
+        cmd.args(parts);
+        return cmd;
+    }
     if cfg!(windows) {
         let mut cmd = CommandBuilder::new("powershell.exe");
         cmd.arg("-NoLogo");

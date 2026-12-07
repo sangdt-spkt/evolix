@@ -1,4 +1,5 @@
-import { BranchList, newBranch } from '../branches/BranchList';
+import { newBranch } from '../branches/actions';
+import { BranchList } from '../branches/BranchList';
 import { FileTree } from '../tree/FileTree';
 import { branchStore } from '../../stores/branches';
 import { fileStore } from '../../stores/files';

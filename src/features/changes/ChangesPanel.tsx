@@ -1,3 +1,4 @@
+import './commands';
 import { createVirtualizer } from '@tanstack/solid-virtual';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { fileStore } from '../../stores/files';

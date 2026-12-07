@@ -23,7 +23,7 @@ export function TermView(props: { tab: TermTab; active: boolean }) {
 
   const term = new Terminal({
     fontFamily: codeFont(),
-    fontSize: 13,
+    fontSize: ui.termFs,
     lineHeight: 1.15,
     cursorBlink: true,
     scrollback: 10_000,
@@ -57,7 +57,7 @@ export function TermView(props: { tab: TermTab; active: boolean }) {
   term.attachCustomKeyEventHandler((e) => {
     if (e.type !== 'keydown') return true;
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key === '`') return false;
+    if (mod && (e.code === 'Backquote' || (e.shiftKey && e.code === 'KeyP'))) return false;
     if (!isMac && e.ctrlKey && e.shiftKey && e.code === 'KeyC') {
       e.preventDefault();
       void copy();
@@ -85,7 +85,7 @@ export function TermView(props: { tab: TermTab; active: boolean }) {
       // No WebGL: DOM renderer.
     }
     // Measure with the real font, not a fallback.
-    await document.fonts.load(`13px ${codeFont()}`).catch(() => {});
+    await document.fonts.load(`${ui.termFs}px ${codeFont()}`).catch(() => {});
     refit();
 
     const ro = new ResizeObserver(() => requestAnimationFrame(refit));
@@ -95,6 +95,7 @@ export function TermView(props: { tab: TermTab; active: boolean }) {
     try {
       const id = await termOpen(
         props.tab.repoId,
+        ui.termShell.trim() || null,
         term.cols,
         term.rows,
         (b) => term.write(b),
@@ -130,6 +131,18 @@ export function TermView(props: { tab: TermTab; active: boolean }) {
           term.focus();
         });
       },
+    ),
+  );
+
+  // Font size from settings.
+  createEffect(
+    on(
+      () => ui.termFs,
+      (px) => {
+        term.options.fontSize = px;
+        refit();
+      },
+      { defer: true },
     ),
   );
 

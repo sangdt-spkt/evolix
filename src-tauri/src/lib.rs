@@ -1,6 +1,7 @@
 mod cmd;
 mod diff;
 mod error;
+mod find;
 mod git;
 mod model;
 mod recent;

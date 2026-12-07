@@ -1,4 +1,4 @@
-import { createRoot } from 'solid-js';
+import { createRoot, createSignal } from 'solid-js';
 import { persisted } from './persist';
 
 export type View = 'changes' | 'file' | 'history';
@@ -34,6 +34,9 @@ export const [ui, setUi] = createRoot(() =>
     termH: 200,
     view: 'changes' as View,
     theme: 'dark' as Theme,
+    codeFs: 12.5, // code font size (diff, editor, resolver), px
+    termFs: 13, // terminal font size, px
+    termShell: '', // custom shell command; empty = system default
   }),
 );
 
@@ -52,4 +55,10 @@ export const resize = (key: keyof typeof ranges, px: number) => {
   const range = ranges[key];
   setUi(key, clamp(px, range));
 };
+/** Code line height for a font size: keeps the 12.5px → 20px ratio. */
+export const codeLineH = () => Math.round(ui.codeFs * 1.6);
+
+/** Settings dialog (not persisted). */
+export const [settingsOpen, setSettingsOpen] = createRoot(() => createSignal(false));
+
 export const toggleTheme = () => setUi('theme', (t) => (t === 'dark' ? 'light' : 'dark'));

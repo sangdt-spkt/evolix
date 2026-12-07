@@ -16,4 +16,4 @@ pub use log::{
 pub use op::{Chunk, ChunkKind, Merge3, OpAction, OpKind, OpState, Outcome, Side};
 pub use repo::{Head, RecentRepo, RepoInfo};
 pub use stat::{Area, Change, Status};
-pub use tree::{FileBlob, TreeEntry};
+pub use tree::{FileBlob, FileHit, TreeEntry};

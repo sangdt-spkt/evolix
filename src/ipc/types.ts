@@ -232,3 +232,9 @@ export interface Progress {
   phase: string;
   pct: number | null;
 }
+
+/** Quick-open match: `hits` are UTF-16 offsets of matched chars in `path`. */
+export interface FileHit {
+  path: string;
+  hits: number[];
+}

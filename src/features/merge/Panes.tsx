@@ -21,6 +21,7 @@ import { PathLabel } from '../diff/PathLabel';
 import diffCss from '../diff/diff.module.css';
 import shell from '../shell/shell.module.css';
 import { resultExt, sideExt, syncSide } from './decos';
+import { insertExt } from './insert';
 import { jump, openCount, picked, regions, setSide, touched, type SideName } from './regions';
 import { linkScroll } from './sync';
 import css from './merge.module.css';
@@ -75,6 +76,7 @@ export function Panes(props: { m: Merge3; repoId: number }) {
         EditorState.readOnly.of(true),
         keymap.of(searchKeymap),
         sideExt({ side: which, set: (id, st) => result && setSide(result, id, which, st) }),
+        insertExt(which, () => result),
       ],
     });
 
