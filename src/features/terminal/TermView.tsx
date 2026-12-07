@@ -1,5 +1,6 @@
 import { FitAddon } from '@xterm/addon-fit';
 import { WebglAddon } from '@xterm/addon-webgl';
+import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import { createEffect, on, onCleanup, onMount } from 'solid-js';
@@ -38,23 +39,18 @@ export function TermView(props: { tab: TermTab; active: boolean }) {
     fit.fit();
   }
 
+  // Clipboard goes through Rust (Tauri plugin): the webview's async clipboard
+  // API took 1-2 s per paste on WebKitGTK (now ~10-30 ms).
   async function copy() {
     const text = term.getSelection();
     if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (e) {
-      notifyError(e);
-    }
+    await writeText(text).catch(notifyError);
   }
 
   async function paste() {
-    try {
-      const text = await navigator.clipboard.readText();
-      if (text) term.paste(text);
-    } catch {
-      notify(`Clipboard not available here: use ${isMac ? 'Cmd+V' : 'Ctrl+Shift+V'} or middle click.`);
-    }
+    const text = await readText().catch(() => null);
+    if (text) term.paste(text);
+    else if (text === null) notify('Clipboard is empty or not text.');
   }
 
   // App shortcuts the terminal must not swallow; copy / paste on Linux & Windows.

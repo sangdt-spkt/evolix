@@ -9,7 +9,12 @@ export function Toasts() {
     <div class={css.toasts} role="status" aria-live="polite">
       <For each={toastStore.list()}>
         {(t) => (
-          <div class={css.toast} classList={{ [css.toastErr]: t.kind === 'error' }}>
+          <div
+            class={css.toast}
+            classList={{ [css.toastErr]: t.kind === 'error' }}
+            onMouseEnter={() => toastStore.hold(t.id)}
+            onMouseLeave={() => toastStore.release(t)}
+          >
             <span class={css.toastMsg}>{t.msg}</span>
             <button class={css.toastX} aria-label="Dismiss" onClick={() => toastStore.dismiss(t.id)}>
               <Icon name="close" size={12} />
